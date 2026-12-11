@@ -69,6 +69,11 @@ header h1{font-size:28px;color:var(--cream);margin-right:auto}
 .ord .meta{color:var(--soft);font-size:13px;display:flex;flex-wrap:wrap;gap:4px 10px}
 .ord .acts{display:flex;gap:6px;margin-top:8px}
 .ord .acts button{min-height:36px;flex:1}
+.prodl{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.prodl li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:10px;padding:8px 10px;cursor:pointer}
+.prodl li.warn{border-left-color:var(--warn)}.prodl li.bad{border-left-color:var(--bad)}
+.prodl .n{font:28px "Caveat Brush",cursive;color:var(--cream);width:30px;text-align:center}
+.prodl small{color:var(--soft)}
 .empty{color:var(--soft);text-align:center;padding:20px 8px;font-size:14px}
 @media(max-width:900px){.board{grid-template-columns:repeat(4,minmax(260px,82vw));scroll-snap-type:x mandatory}.colm{scroll-snap-align:start}}
 /* tabelas */
@@ -132,6 +137,7 @@ td input{max-width:110px;padding:6px 8px}
 
   <section id="t-ped">
     <div class="kpis" id="kpis"></div>
+    <div class="panel" id="prod"></div>
     <div class="board" id="board"></div>
   </section>
 
@@ -139,7 +145,7 @@ td input{max-width:110px;padding:6px 8px}
     <div class="panel">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px">
         <h2 style="margin:0">Estoque</h2>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="eAdd">+ Novo item</button><button type="button" class="green" id="eSave">Salvar estoque</button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="red" id="eList">🛒 Lista de compras</button><button type="button" id="eAdd">+ Novo item</button><button type="button" class="green" id="eSave">Salvar estoque</button></div>
       </div>
       <p class="note">A baixa é automática quando o pedido entra em preparo (meio a meio baixa metade da porção de cada sabor; ingrediente que o cliente tirou não baixa). Se o pedido for cancelado depois, o estoque volta. Para registrar uma compra, some no campo "Entrada".</p>
       <div class="scroll"><table id="eTab"></table></div>
@@ -170,6 +176,18 @@ td input{max-width:110px;padding:6px 8px}
 </main>
 </div>
 
+<div class="ov" id="lov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="lTitle">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="lTitle">Lista de compras</h2><button type="button" data-lclose aria-label="Fechar">✕</button></div>
+  <p class="note">Entra tudo que está abaixo do mínimo ou chegando nele. A quantidade sugerida completa até o estoque ideal (você muda na tabela do estoque). Desmarque ou corrija o que quiser.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button type="button" id="lAll">Mostrar todos os itens</button></div>
+  <div class="scroll"><table id="lTab"></table></div>
+  <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+    <a class="btn green" id="lWa" target="_blank" rel="noopener" href="#">Mandar pelo WhatsApp</a>
+    <button type="button" id="lCopy">Copiar</button><button type="button" id="lPrint">Imprimir</button>
+    <button type="button" class="red" id="lIn">Comprei: dar entrada no estoque</button>
+  </div>
+  <p class="note" id="lMsg" aria-live="polite"></p>
+</div></div>
 <div class="ov" id="ov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="oTitle"><div id="oBody"></div></div></div>
 
 <script>
@@ -334,6 +352,8 @@ async function baixar(p, sinal){
   Object.entries(c).forEach(([id, q]) => { const e = E(id); e.qtd = Math.round((e.qtd - sinal*q) * 1000) / 1000; });
   await Store.gravar("estoque", EST);
 }
+const ideal = e => e.ideal ?? Math.round(e.min * 3 * 100) / 100;
+const roundUp = (q, un) => un === "un" ? Math.ceil(q) : Math.ceil(q * 2) / 2;   // kg arredonda de 0,5 em 0,5
 const estNivel = e => e.qtd <= e.min ? "low" : e.qtd <= e.min * 1.5 ? "mid" : "";
 const daPara = e => e.por > 0 ? Math.floor(Math.max(0, e.qtd) / e.por) : Infinity;
 
@@ -388,6 +408,7 @@ function renderAlerts(){
   $("alerts").innerHTML = out.length ? out.slice(0, 8).map(a => `<div class="al ${a.n}"><i></i><span>${esc(a.txt)}</span>${a.id ? `<button type="button" data-open="${esc(a.id)}">Ver</button>` : a.est ? `<button type="button" data-tab="est">Estoque</button>` : ""}</div>`).join("") + (out.length > 8 ? `<div class="al info"><i></i>Mais ${out.length - 8} alertas</div>` : "")
     : `<div class="al info"><i></i>Tudo em dia. Nenhum atraso nem estoque baixo.</div>`;
 }
+const itensTxt = p => (p.itens || []).map(i => i.tipo === "pizza" ? `${i.q}× ${i.sabores.map(s => (i.sabores.length > 1 ? "½ " : "") + s.nome + (s.sem?.length ? ` (sem ${s.sem.join(", ").toLowerCase()})` : "")).join(" + ")}${i.borda && slug(i.borda) !== "sem-borda" ? ` · borda ${i.borda.toLowerCase()}` : ""}` : `${i.q}× ${i.nome}`);
 function card(p, first){
   const n = nivel(p), t = now(), idade = mins(t - new Date(p.criado));
   const its = (p.itens || []).map(i => i.tipo === "pizza" ? `${i.q}× ${i.sabores.map(s => (i.sabores.length > 1 ? "½ " : "") + s.nome + (s.sem?.length ? ` (sem ${s.sem.join(", ").toLowerCase()})` : "")).join(" + ")}${i.borda && slug(i.borda) !== "sem-borda" ? ` · borda ${i.borda.toLowerCase()}` : ""}` : `${i.q}× ${i.nome}`);
@@ -413,6 +434,8 @@ function renderBoard(){
     ["Atrasados", atras, atras ? "veja os alertas acima" : "nenhum"],
     ["Pizzas hoje", `${feitas} / ${cap}`, `<div class="bar"><span style="width:${Math.min(100, feitas/cap*100)}%;background:${feitas >= cap ? "var(--bad)" : feitas >= cap*.85 ? "var(--warn)" : "var(--ok)"}"></span></div>`]
   ].map(([a, b, c]) => `<div class="kpi"><small>${a}</small><b>${b}</b><small>${c}</small></div>`).join("");
+  const fazer = ord.filter(p => ["novo","preparo","forno"].includes(p.status));
+  $("prod").innerHTML = `<h2>Ordem de produção <small class="note" style="font:14px Inter,sans-serif">o que fazer agora, do mais urgente para o menos</small></h2>` + (fazer.length ? `<ol class="prodl">${fazer.map((p, i) => `<li class="${nivel(p)}" data-open="${esc(p.id)}"><span class="n">${i+1}</span><span><b>#${esc(p.no)}</b> · ${esc(itensTxt(p).join(" · "))}<br><small>${STATUS[p.status]} · ${p.entrega ? "entrega" : "retirada"} · entregar até ${hhmm(prazo(p))}</small></span><button type="button" class="${p.status === "novo" ? "red" : "green"}" data-mv="${esc(p.id)}">${NEXT_TXT(p)}</button></li>`).join("")}</ol>` : `<p class="note">Nenhuma pizza para fazer agora.</p>`);
   $("board").innerHTML = COLS.map(([st, nome]) => {
     const list = ord.filter(p => st === "pronto" ? ["pronto","saiu"].includes(p.status) : p.status === st);
     return `<div class="colm"><h2>${nome} <span>${list.length}</span></h2>${list.length ? list.map(p => card(p, p.id === firstId)).join("") : `<div class="empty">Nenhum pedido aqui.</div>`}</div>`;
@@ -444,11 +467,12 @@ function openOrd(id){
 }
 function renderEst(){
   const rows = [...EST].sort((a, b) => (estNivel(a) === "low" ? 0 : estNivel(a) === "mid" ? 1 : 2) - (estNivel(b) === "low" ? 0 : estNivel(b) === "mid" ? 1 : 2) || a.nome.localeCompare(b.nome));
-  $("eTab").innerHTML = `<tr><th>Item</th><th>Tem agora</th><th>Entrada</th><th>Mínimo</th><th>Porção por pizza</th><th>Dá para</th><th></th></tr>` + rows.map(e => `
+  $("eTab").innerHTML = `<tr><th>Item</th><th>Tem agora</th><th>Entrada</th><th>Mínimo</th><th>Ideal</th><th>Porção por pizza</th><th>Dá para</th><th></th></tr>` + rows.map(e => `
     <tr class="${estNivel(e)}" data-e="${esc(e.id)}"><td><b>${esc(e.nome)}</b> <small class="note">${esc(e.un)}</small></td>
     <td>${num(e.qtd, 3)} ${esc(e.un)} ${estNivel(e) === "low" ? `<span class="pill bad">baixo</span>` : estNivel(e) === "mid" ? `<span class="pill warn">atenção</span>` : ""}</td>
     <td><input type="number" step="any" inputmode="decimal" data-f="in" placeholder="+ compra" aria-label="Entrada de ${esc(e.nome)}"></td>
     <td><input type="number" step="any" inputmode="decimal" data-f="min" value="${e.min}" aria-label="Mínimo de ${esc(e.nome)}"></td>
+    <td><input type="number" step="any" inputmode="decimal" data-f="ideal" value="${ideal(e)}" aria-label="Estoque ideal de ${esc(e.nome)}"></td>
     <td><input type="number" step="any" inputmode="decimal" data-f="por" value="${e.por}" aria-label="Porção de ${esc(e.nome)}"></td>
     <td>${e.por ? `~${daPara(e)} ${e.un === "un" && e.por === 1 && !["massa","caixa"].includes(e.id) ? "un" : "pizzas"}` : "–"}</td>
     <td><button type="button" data-fix="${esc(e.id)}" title="Corrigir a quantidade contada">Contagem</button></td></tr>`).join("");
@@ -459,6 +483,7 @@ async function saveEst(){
     const inc = parseFloat(v("in")); if (!isNaN(inc)) e.qtd = Math.round((e.qtd + inc) * 1000) / 1000;
     const mn = parseFloat(v("min")); if (!isNaN(mn)) e.min = mn;
     const pr = parseFloat(v("por")); if (!isNaN(pr)) e.por = pr;
+    const id = parseFloat(v("ideal")); if (!isNaN(id)) e.ideal = id;
   });
   await Store.gravar("estoque", EST); render();
 }
@@ -491,13 +516,41 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-close]") || e.target === $("ov")) $("ov").classList.remove("open");
   const fx = e.target.closest("[data-fix]"); if (fx) { const it = E(fx.dataset.fix); const v = prompt(`Quanto de ${it.nome} tem agora (${it.un})?`, it.qtd); if (v != null && !isNaN(parseFloat(v.replace(",", ".")))) { it.qtd = parseFloat(v.replace(",", ".")); Store.gravar("estoque", EST).then(render); } }
 });
-addEventListener("keydown", e => { if (e.key === "Escape") $("ov").classList.remove("open"); });
+addEventListener("keydown", e => { if (e.key === "Escape") { $("ov").classList.remove("open"); $("lov").classList.remove("open"); } });
 $("eSave").addEventListener("click", saveEst);
 $("eAdd").addEventListener("click", () => { const nome = prompt("Nome do item (igual ao ingrediente do cardápio):"); if (!nome) return; const un = (prompt("Unidade (kg ou un):", "kg") || "kg").trim(); EST.push({id:slug(nome), nome, un, por: un === "un" ? 1 : .1, qtd:0, min:0}); Store.gravar("estoque", EST).then(render); });
 $("ajSave").addEventListener("click", async () => { AJ_CAMPOS.forEach(([k]) => { const v = parseFloat($("aj-" + k).value.replace(",", ".")); if (!isNaN(v) && v >= 0) AJ[k] = v; }); await Store.gravar("ajustes", AJ); $("ajMsg").textContent = "Salvo."; render(); });
 $("snd").addEventListener("click", () => { som = !som; $("snd").setAttribute("aria-pressed", som); $("snd").textContent = som ? "🔔 Som" : "🔕 Mudo"; if (som) beep(1); });
 let actx;
 function beep(n){ if (!som) return; try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); for (let i = 0; i < n; i++) { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(actx.destination); const t = actx.currentTime + i*.35; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.3, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .25); o.start(t); o.stop(t + .3); } } catch(e) {} }
+
+/* ---------- lista de compras ---------- */
+let lAll = false, LIST = [];
+function buildList(){
+  LIST = EST.filter(e => lAll || e.qtd <= e.min * 1.5).map(e => ({id:e.id, q: Math.max(0, roundUp(ideal(e) - e.qtd, e.un)), on: e.qtd <= e.min * 1.5}))
+    .filter(x => lAll || x.q > 0).sort((a, b) => (E(a.id).qtd / (E(a.id).min || 1)) - (E(b.id).qtd / (E(b.id).min || 1)));
+  renderList();
+}
+function renderList(){
+  $("lTab").innerHTML = LIST.length ? `<tr><th></th><th>Item</th><th>Tem</th><th>Comprar</th></tr>` + LIST.map((x, i) => { const e = E(x.id); return `<tr class="${estNivel(e)}"><td><input type="checkbox" data-li="${i}" ${x.on ? "checked" : ""} aria-label="Incluir ${esc(e.nome)}" style="width:20px;height:20px"></td><td><b>${esc(e.nome)}</b></td><td>${num(e.qtd, 2)} ${esc(e.un)}</td><td style="white-space:nowrap"><input type="number" step="any" inputmode="decimal" data-lq="${i}" value="${x.q}" style="max-width:90px"> ${esc(e.un)}</td></tr>`; }).join("")
+    : `<tr><td class="note">Nada para comprar: todo o estoque está acima do mínimo.</td></tr>`;
+  $("lAll").textContent = lAll ? "Mostrar só o que falta" : "Mostrar todos os itens";
+  listTxtUpd();
+}
+function listTxt(){
+  const it = LIST.filter(x => x.on && x.q > 0);
+  if (!it.length) return "";
+  return `🛒 Lista de compras · ${NOME}\n${new Date().toLocaleDateString("pt-BR")}\n\n` + it.map(x => `☐ ${E(x.id).nome}: ${num(x.q, 2)} ${E(x.id).un}`).join("\n");
+}
+function listTxtUpd(){ const t = listTxt(); $("lWa").href = "https://wa.me/?text=" + encodeURIComponent(t); $("lWa").toggleAttribute("aria-disabled", !t); $("lMsg").textContent = t ? `${LIST.filter(x => x.on && x.q > 0).length} itens na lista.` : "Nenhum item marcado."; }
+$("eList").addEventListener("click", () => { lAll = false; buildList(); $("lov").classList.add("open"); });
+$("lAll").addEventListener("click", () => { lAll = !lAll; buildList(); });
+$("lTab").addEventListener("input", e => { const t = e.target; if (t.dataset.li) LIST[+t.dataset.li].on = t.checked; if (t.dataset.lq) LIST[+t.dataset.lq].q = parseFloat(t.value.replace(",", ".")) || 0; listTxtUpd(); });
+$("lTab").addEventListener("change", e => { const t = e.target; if (t.dataset.li) { LIST[+t.dataset.li].on = t.checked; listTxtUpd(); } });
+$("lCopy").addEventListener("click", async () => { try { await navigator.clipboard.writeText(listTxt()); $("lMsg").textContent = "Lista copiada."; } catch(e) { $("lMsg").textContent = "Não deu para copiar aqui."; } });
+$("lPrint").addEventListener("click", () => { const w = window.open("", "_blank"); if (!w) return; w.document.write(`<pre style="font:18px/1.6 sans-serif">${esc(listTxt())}</pre>`); w.document.close(); w.print(); });
+$("lIn").addEventListener("click", async () => { const it = LIST.filter(x => x.on && x.q > 0); if (!it.length || !confirm(`Somar ${it.length} itens comprados no estoque?`)) return; it.forEach(x => { const e = E(x.id); e.qtd = Math.round((e.qtd + x.q) * 1000) / 1000; }); await Store.gravar("estoque", EST); $("lMsg").textContent = "Entrada feita no estoque."; render(); buildList(); });
+document.addEventListener("click", e => { if (e.target.closest("[data-lclose]") || e.target === $("lov")) $("lov").classList.remove("open"); });
 
 /* ---------- demonstração ---------- */
 $("demoGen").addEventListener("click", () => {
