@@ -35,6 +35,7 @@ header .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-blo
 header h1{font-size:28px;color:var(--cream);margin-right:auto}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
 .tabs button[aria-pressed=true]{background:var(--red);color:#fff;box-shadow:none}
+[data-per][aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
 .mode{font-size:12px;color:var(--soft);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
 @media(max-width:700px){header{position:static}header h1{font-size:24px;width:100%}.tabs button,header button{min-height:36px;padding:6px 10px;font-size:14px}}
 .clock{font-variant-numeric:tabular-nums;font-weight:700}
@@ -132,6 +133,7 @@ td input{max-width:110px;padding:6px 8px}
     <button type="button" data-t="ped" aria-pressed="true">Pedidos</button>
     <button type="button" data-t="est" aria-pressed="false">Estoque</button>
     <button type="button" data-t="dia" aria-pressed="false">Resumo do dia</button>
+    <button type="button" data-t="fin" aria-pressed="false">Financeiro</button>
     <button type="button" data-t="aj" aria-pressed="false">Ajustes</button>
   </div>
   <span class="mode" id="modeTxt"></span>
@@ -169,10 +171,26 @@ td input{max-width:110px;padding:6px 8px}
     <div class="panel"><h2>Pedidos de hoje</h2><div class="scroll"><table id="dTab"></table></div></div>
   </section>
 
+  <section id="t-fin" hidden>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px"><span class="note">Período:</span><button type="button" data-per="1" aria-pressed="true">Hoje</button><button type="button" data-per="7" aria-pressed="false">7 dias</button><button type="button" data-per="30" aria-pressed="false">30 dias</button></div>
+    <div class="kpis" id="fKpis"></div>
+    <div class="panel"><h2>Lucro por pizza do cardápio</h2>
+      <p class="note">Quanto sobra de cada pizza inteira depois dos ingredientes, massa, caixa e gás. Os custos são de exemplo: coloque o que vocês pagam na coluna "Custo" do <a href="#" data-tab="est" style="color:var(--cream)">Estoque</a> e em <a href="#" data-tab="aj" style="color:var(--cream)">Ajustes</a>.</p>
+      <div class="scroll"><table id="fCard"></table></div></div>
+    <div class="grid2">
+      <div class="panel"><h2>Lucro no frete</h2><div id="fFrete"></div></div>
+      <div class="panel"><h2>Para onde vai o dinheiro</h2><div id="fDiv"></div></div>
+    </div>
+    <div class="panel"><h2>Pedidos do período</h2><div class="scroll"><table id="fTab"></table></div></div>
+  </section>
+
   <section id="t-aj" hidden>
     <div class="panel">
       <h2>Capacidade e tempos</h2>
       <div class="form" id="ajForm"></div>
+      <h2 style="margin-top:18px">Custos e frete</h2>
+      <p class="note">Valores de exemplo: troque pelos de vocês. O custo de cada ingrediente fica na tabela do Estoque.</p>
+      <div class="form" id="ajForm2"></div>
       <p style="margin:14px 0 0"><button type="button" class="green" id="ajSave">Salvar ajustes</button> <span class="note" id="ajMsg"></span></p>
     </div>
     <div class="panel" id="demoBox">
@@ -230,7 +248,12 @@ const AJ0 = {
   promEntrega: 50,      // tempo prometido ao cliente (entrega), min
   promRetirada: 30,     // tempo prometido (retirada), min
   novoMax: 3,           // alerta se pedido novo não for aceito em X min
-  esperaMax: 60         // alerta se a espera estimada passar de X min
+  esperaMax: 60,        // alerta se a espera estimada passar de X min
+  // financeiro (exemplos)
+  freteFixo: 7, fretePorKm: 1,   // o que o cliente paga (igual ao site)
+  motoFixo: 4, motoKm: .5,       // o que custa cada entrega (motoboy + combustível)
+  gasPizza: 1.5,                 // gás/energia por pizza
+  cartaoPct: 3.5                 // taxa da maquininha (%), só nos pedidos pagos no cartão
 };
 // unidade, porção por pizza inteira (ou por unidade de bebida), quantidade, mínimo
 const EST0 = [
@@ -246,6 +269,9 @@ const EST0 = [
   ["refrigerante-2-l","Refrigerante 2 L","un",1,24,8], ["refrigerante-lata","Refrigerante lata","un",1,48,12],
   ["suco-natural-500-ml","Suco natural 500 ml","un",1,20,6], ["agua-mineral-500-ml","Água mineral 500 ml","un",1,24,8], ["cerveja-long-neck","Cerveja long neck","un",1,48,12]
 ].map(([id, nome, un, por, qtd, min]) => ({id, nome, un, por, qtd, min}));
+// custo de compra (R$ por kg ou por unidade). EXEMPLOS: troque pelos preços que vocês pagam.
+const CUSTO0 = {massa:1.5, caixa:2, molho:12, mucarela:38, calabresa:28, bacon:40, presunto:30, "frango-desfiado":25, "frango-com-creme":28, "carne-de-sol":55, "carne-de-sol-ao-creme":50, catupiry:45, cheddar:40, "cream-cheese":45, "4-queijos":50, tomate:8, cebola:6, azeitona:30, oregano:60, milho:15, ovo:.7, "banana-da-terra":8, "pimenta-biquinho":40, pimentao:10, "refrigerante-2-l":7, "refrigerante-lata":3, "suco-natural-500-ml":4, "agua-mineral-500-ml":1.2, "cerveja-long-neck":4.5};
+EST0.forEach(e => e.custo = CUSTO0[e.id] ?? 0);
 const BORDA_POR = .08;   // kg de recheio por borda
 const STATUS = {novo:"Novo", preparo:"Em preparo", forno:"No forno", pronto:"Pronto", saiu:"Saiu para entrega", entregue:"Entregue", cancelado:"Cancelado"};
 const COLS = [["novo","Novos"],["preparo","Em preparo"],["forno","No forno"],["pronto","Prontos e na rua"]];
@@ -297,6 +323,8 @@ async function start(){
   $("modeTxt").textContent = online ? "Conectado ao banco" : "Demonstração";
   $("demoBox").hidden = online;
   try { AJ = {...AJ0, ...(await Store.ler("ajustes", {}))}; const e = await Store.ler("estoque", null); if (e && e.length) EST = e; } catch(err) {}
+  EST.forEach(x => { if (x.custo == null) x.custo = CUSTO0[x.id] ?? 0; });
+  carregarCardapio();
   // demonstração: se ainda não há pedidos (ou o link tem ?exemplos), já abre com exemplos
   if (!online && (!LS.get("pz-pedidos-demo", []).length || /[?&]exemplos/.test(location.search))) { $("demoGen").click(); history.replaceState(null, "", location.pathname); }
   await refresh();
@@ -412,6 +440,7 @@ function render(){
   if (tab === "ped") renderBoard();
   if (tab === "est") renderEst();
   if (tab === "dia") renderDia();
+  if (tab === "fin") renderFin();
 }
 function renderAlerts(){
   const out = [];
@@ -508,13 +537,14 @@ function openOrd(id){
 }
 function renderEst(){
   const rows = [...EST].sort((a, b) => (estNivel(a) === "low" ? 0 : estNivel(a) === "mid" ? 1 : 2) - (estNivel(b) === "low" ? 0 : estNivel(b) === "mid" ? 1 : 2) || a.nome.localeCompare(b.nome));
-  $("eTab").innerHTML = `<tr><th>Item</th><th>Tem agora</th><th>Entrada</th><th>Mínimo</th><th>Ideal</th><th>Porção por pizza</th><th>Dá para</th><th></th></tr>` + rows.map(e => `
+  $("eTab").innerHTML = `<tr><th>Item</th><th>Tem agora</th><th>Entrada</th><th>Mínimo</th><th>Ideal</th><th>Porção por pizza</th><th>Custo (R$/kg ou un)</th><th>Dá para</th><th></th></tr>` + rows.map(e => `
     <tr class="${estNivel(e)}" data-e="${esc(e.id)}"><td><b>${esc(e.nome)}</b> <small class="note">${esc(e.un)}</small></td>
     <td>${num(e.qtd, 3)} ${esc(e.un)} ${estNivel(e) === "low" ? `<span class="pill bad">baixo</span>` : estNivel(e) === "mid" ? `<span class="pill warn">atenção</span>` : ""}</td>
     <td><input type="number" step="any" inputmode="decimal" data-f="in" placeholder="+ compra" aria-label="Entrada de ${esc(e.nome)}"></td>
     <td><input type="number" step="any" inputmode="decimal" data-f="min" value="${e.min}" aria-label="Mínimo de ${esc(e.nome)}"></td>
     <td><input type="number" step="any" inputmode="decimal" data-f="ideal" value="${ideal(e)}" aria-label="Estoque ideal de ${esc(e.nome)}"></td>
     <td><input type="number" step="any" inputmode="decimal" data-f="por" value="${e.por}" aria-label="Porção de ${esc(e.nome)}"></td>
+    <td><input type="number" step="any" inputmode="decimal" data-f="custo" value="${e.custo ?? 0}" aria-label="Custo de ${esc(e.nome)}"></td>
     <td>${e.por ? `~${daPara(e)} ${e.un === "un" && e.por === 1 && !["massa","caixa"].includes(e.id) ? "un" : "pizzas"}` : "–"}</td>
     <td><button type="button" data-fix="${esc(e.id)}" title="Corrigir a quantidade contada">Contagem</button></td></tr>`).join("");
 }
@@ -525,8 +555,58 @@ async function saveEst(){
     const mn = parseFloat(v("min")); if (!isNaN(mn)) e.min = mn;
     const pr = parseFloat(v("por")); if (!isNaN(pr)) e.por = pr;
     const id = parseFloat(v("ideal")); if (!isNaN(id)) e.ideal = id;
+    const cu = parseFloat(v("custo")); if (!isNaN(cu) && cu >= 0) e.custo = cu;
   });
   await Store.gravar("estoque", EST); render();
+}
+/* ---------- financeiro ---------- */
+let finPer = 1, CARD = null;
+async function carregarCardapio(){   // lê preços e ingredientes do próprio site (index.html)
+  try {
+    const t = await (await fetch("index.html", {cache: "no-store"})).text(), sab = [], bor = [];
+    for (const m of t.matchAll(/\{id:"[^"]+", tipo:"[^"]+"[^\n]*?nome:"([^"]+)", preco:([\d.]+)[^\n]*?ingredientes:\[([^\]]*)\]/g)) sab.push({nome: m[1], preco: +m[2], ingredientes: [...m[3].matchAll(/"([^"]+)"/g)].map(x => x[1])});
+    const b = t.match(/bordas:\s*\[([^\n]*)\]/); if (b) for (const m of b[1].matchAll(/nome:"([^"]+)", preco:([\d.]+)/g)) if (+m[2] > 0) bor.push({nome: m[1], preco: +m[2]});
+    CARD = {sab, bor};
+  } catch(e) { CARD = {sab: [], bor: [], erro: true}; }
+  if (tab === "fin") renderFin();
+}
+const custoDe = c => Object.entries(c).reduce((s, [id, q]) => s + q * (E(id)?.custo || 0), 0);
+function fin(p){
+  const pz = pizzas(p), taxa = +p.taxa || 0, total = +p.total || 0;
+  const ing = custoDe(consumo(p)), gas = pz * AJ.gasPizza, cartao = /cart/i.test(p.pagamento || "") ? total * AJ.cartaoPct / 100 : 0;
+  const moto = p.entrega ? AJ.motoFixo + AJ.motoKm * (+p.km || 0) : 0, vendas = total - taxa;
+  return {total, taxa, vendas, ing, gas, cartao, moto, lucroVendas: vendas - ing - gas - cartao, lucroFrete: taxa - moto, lucro: total - ing - gas - cartao - moto};
+}
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+const mPill = m => `<span class="pill ${m < 25 ? "bad" : m < 40 ? "warn" : "ok"}">${m}%</span>`;
+function renderFin(){
+  const ini = hoje() - (finPer - 1) * 864e5, ps = PED.filter(p => p.status !== "cancelado" && new Date(p.criado).getTime() >= ini), F = ps.map(p => [p, fin(p)]);
+  const S = k => F.reduce((s, [, f]) => s + f[k], 0), tot = S("total"), luc = S("lucro"), pz = ps.reduce((s, p) => s + pizzas(p), 0);
+  $("fKpis").innerHTML = [["Faturamento", brl(tot), `${ps.length} pedido${ps.length === 1 ? "" : "s"} · ${pz} pizza${pz === 1 ? "" : "s"}`],
+    ["Custo dos produtos", brl(S("ing") + S("gas")), "ingredientes, massa, caixa e gás"],
+    ["Lucro das vendas", brl(S("lucroVendas")), `margem ${pct(S("lucroVendas"), S("vendas"))}% · ${brl(pz ? S("lucroVendas") / pz : 0)} por pizza`],
+    ["Lucro do frete", brl(S("lucroFrete")), `${F.filter(([p]) => p.entrega).length} entregas`],
+    ["Lucro total", brl(luc), `margem ${pct(luc, tot)}% (antes de aluguel, salários e contas fixas)`]].map(([a, b, c]) => `<div class="kpi"><small>${a}</small><b>${b}</b><small>${c}</small></div>`).join("");
+  // cardápio
+  if (!CARD) $("fCard").innerHTML = `<tr><td class="note">Carregando o cardápio…</td></tr>`;
+  else if (!CARD.sab.length) $("fCard").innerHTML = `<tr><td class="note">Não consegui ler o cardápio do site (index.html).</td></tr>`;
+  else {
+    const one = ing => custoDe(consumo({itens: [{tipo: "pizza", q: 1, sabores: [{ingredientes: ing}]}]})) + AJ.gasPizza;
+    const rows = CARD.sab.map(s => ({...s, custo: one(s.ingredientes)})).map(s => ({...s, lucro: s.preco - s.custo})).sort((a, b) => b.lucro - a.lucro);
+    const bc = b => (E(slug(b.nome))?.custo || 0) * BORDA_POR;
+    $("fCard").innerHTML = `<tr><th>Pizza</th><th>Preço</th><th>Custo</th><th>Lucro</th><th>Margem</th></tr>` + rows.map(s => `<tr><td><b>${esc(s.nome)}</b></td><td>${brl(s.preco)}</td><td>${brl(s.custo)}</td><td><b>${brl(s.lucro)}</b></td><td>${mPill(pct(s.lucro, s.preco))}</td></tr>`).join("")
+      + CARD.bor.map(b => `<tr><td>Borda ${esc(b.nome)}</td><td>${brl(b.preco)}</td><td>${brl(bc(b))}</td><td><b>${brl(b.preco - bc(b))}</b></td><td>${mPill(pct(b.preco - bc(b), b.preco))}</td></tr>`).join("")
+      + `<tr><td colspan="5" class="note">Meio a meio: cobra o sabor mais caro e gasta metade de cada, então o lucro fica igual ou maior que o da pizza mais cara.</td></tr>`;
+  }
+  // frete
+  const ent = F.filter(([p]) => p.entrega), ex = [1, 2, 3, 5, 8, 12];
+  $("fFrete").innerHTML = `<div class="kpis" style="margin-top:0">${[["Cobrado", brl(S("taxa"))], ["Custo das entregas", brl(S("moto"))], ["Lucro", brl(S("lucroFrete"))], ["Média por entrega", brl(ent.length ? S("lucroFrete") / ent.length : 0)]].map(([a, b]) => `<div class="kpi"><small>${a}</small><b>${b}</b></div>`).join("")}</div>
+    <p class="note">Cliente paga ${brl(AJ.freteFixo)} + ${brl(AJ.fretePorKm)}/km. Cada entrega custa ${brl(AJ.motoFixo)} + ${brl(AJ.motoKm)}/km.</p>
+    <table><tr><th>Distância</th><th>Cobra</th><th>Custa</th><th>Lucro</th></tr>${ex.map(k => { const c = AJ.freteFixo + AJ.fretePorKm * k, m = AJ.motoFixo + AJ.motoKm * k; return `<tr><td>${k} km</td><td>${brl(c)}</td><td>${brl(m)}</td><td><b style="color:${c - m < 0 ? "var(--bad)" : "inherit"}">${brl(c - m)}</b></td></tr>`; }).join("")}</table>`;
+  // divisão
+  const parts = [["Ingredientes, massa e caixa", S("ing"), "var(--warn)"], ["Gás e energia", S("gas"), "#c77a3a"], ["Taxa do cartão", S("cartao"), "#8a6a9a"], ["Entregas", S("moto"), "#4a7ab0"], ["Lucro", luc, "var(--ok)"]];
+  $("fDiv").innerHTML = tot ? parts.map(([n, v, c]) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${n}</span><b>${brl(v)} · ${pct(v, tot)}%</b></div><div class="bar"><span style="width:${Math.max(0, pct(v, tot))}%;background:${c}"></span></div></div>`).join("") : `<p class="note">Sem pedidos no período.</p>`;
+  $("fTab").innerHTML = `<tr><th>Nº</th><th>Dia</th><th>Total</th><th>Custo</th><th>Frete (lucro)</th><th>Lucro</th></tr>` + [...F].sort((a, b) => new Date(b[0].criado) - new Date(a[0].criado)).map(([p, f]) => `<tr data-open="${esc(p.id)}" style="cursor:pointer"><td>#${esc(p.no)}</td><td>${new Date(p.criado).toLocaleDateString("pt-BR", {day: "2-digit", month: "2-digit"})} ${hhmm(p.criado)}</td><td>${brl(f.total)}</td><td>${brl(f.ing + f.gas + f.cartao + f.moto)}</td><td>${p.entrega ? brl(f.lucroFrete) : "retirada"}</td><td><b>${brl(f.lucro)}</b> ${mPill(pct(f.lucro, f.total))}</td></tr>`).join("");
 }
 function renderDia(){
   const d = doDia(), val = d.filter(p => p.status !== "cancelado");
@@ -544,23 +624,26 @@ function renderDia(){
   $("dTab").innerHTML = `<tr><th>Nº</th><th>Hora</th><th>Cliente</th><th>Tipo</th><th>Pizzas</th><th>Total</th><th>Situação</th></tr>` + [...d].sort((a, b) => new Date(b.criado) - new Date(a.criado)).map(p => `<tr data-open="${esc(p.id)}" style="cursor:pointer"><td>#${esc(p.no)}</td><td>${hhmm(p.criado)}</td><td>${esc(p.cliente?.nome)}</td><td>${p.entrega ? "Entrega" : "Retirada"}</td><td>${pizzas(p)}</td><td>${brl(p.total)}</td><td><span class="pill ${p.status === "cancelado" ? "bad" : nivel(p)}">${STATUS[p.status]}</span></td></tr>`).join("");
 }
 const AJ_CAMPOS = [["capHora","Pizzas por hora no forno",""],["horasDia","Horas abertas hoje",""],["tPreparo","Minutos para montar",""],["tForno","Minutos de forno",""],["tSaida","Minutos fixos da entrega","sair, estacionar, entregar"],["tKm","Minutos por km rodado",""],["promEntrega","Prazo prometido: entrega (min)",""],["promRetirada","Prazo prometido: retirada (min)",""],["novoMax","Alerta de pedido não aceito (min)",""],["esperaMax","Alerta de cozinha cheia (min de espera)",""]];
-function renderAj(){ $("ajForm").innerHTML = AJ_CAMPOS.map(([k, l, h]) => `<label>${l}${h ? ` <small>${h}</small>` : ""}<input type="number" step="any" inputmode="decimal" id="aj-${k}" value="${AJ[k]}"></label>`).join(""); }
+const AJ_FIN = [["freteFixo","Frete cobrado: valor fixo (R$)","igual ao site"],["fretePorKm","Frete cobrado: por km (R$)","igual ao site"],["motoFixo","Custo da entrega: fixo (R$)","o que paga ao motoboy por entrega"],["motoKm","Custo da entrega: por km (R$)","motoboy/combustível por km"],["gasPizza","Gás e energia por pizza (R$)",""],["cartaoPct","Taxa da maquininha (%)","só pedidos no cartão"]];
+const ajInput = ([k, l, h]) => `<label>${l}${h ? ` <small>${h}</small>` : ""}<input type="number" step="any" inputmode="decimal" id="aj-${k}" value="${AJ[k]}"></label>`;
+function renderAj(){ $("ajForm2").innerHTML = AJ_FIN.map(ajInput).join(""); $("ajForm").innerHTML = AJ_CAMPOS.map(([k, l, h]) => `<label>${l}${h ? ` <small>${h}</small>` : ""}<input type="number" step="any" inputmode="decimal" id="aj-${k}" value="${AJ[k]}"></label>`).join(""); }
 
 /* ---------- eventos ---------- */
 $("tabs").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) go(b.dataset.t); });
-function go(t){ tab = t; document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t)); ["ped","est","dia","aj"].forEach(x => $("t-" + x).hidden = x !== t); if (t === "aj") renderAj(); render(); }
+function go(t){ tab = t; document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t)); ["ped","est","dia","fin","aj"].forEach(x => $("t-" + x).hidden = x !== t); if (t === "aj") renderAj(); render(); }
 document.addEventListener("click", e => {
   const mv = e.target.closest("[data-mv]"); if (mv) { e.stopPropagation(); const p = PED.find(x => String(x.id) === mv.dataset.mv); if (p && NEXT(p)) mover(p, NEXT(p)); return; }
   const cn = e.target.closest("[data-cancel]"); if (cn) { const p = PED.find(x => String(x.id) === cn.dataset.cancel); if (p && confirm(`Cancelar o pedido #${p.no}?`)) mover(p, "cancelado"); return; }
   const op = e.target.closest("[data-open]"); if (op) { openOrd(op.dataset.open); return; }
-  const tb = e.target.closest("[data-tab]"); if (tb) { go(tb.dataset.tab); return; }
+  const tb = e.target.closest("[data-tab]"); if (tb) { e.preventDefault(); go(tb.dataset.tab); return; }
+  const pr = e.target.closest("[data-per]"); if (pr) { finPer = +pr.dataset.per; document.querySelectorAll("[data-per]").forEach(b => b.setAttribute("aria-pressed", b === pr)); renderFin(); return; }
   if (e.target.closest("[data-close]") || e.target === $("ov")) $("ov").classList.remove("open");
   const fx = e.target.closest("[data-fix]"); if (fx) { const it = E(fx.dataset.fix); const v = prompt(`Quanto de ${it.nome} tem agora (${it.un})?`, it.qtd); if (v != null && !isNaN(parseFloat(v.replace(",", ".")))) { it.qtd = parseFloat(v.replace(",", ".")); Store.gravar("estoque", EST).then(render); } }
 });
 addEventListener("keydown", e => { if (e.key === "Escape") { $("ov").classList.remove("open"); $("lov").classList.remove("open"); } });
 $("eSave").addEventListener("click", saveEst);
-$("eAdd").addEventListener("click", () => { const nome = prompt("Nome do item (igual ao ingrediente do cardápio):"); if (!nome) return; const un = (prompt("Unidade (kg ou un):", "kg") || "kg").trim(); EST.push({id:slug(nome), nome, un, por: un === "un" ? 1 : .1, qtd:0, min:0}); Store.gravar("estoque", EST).then(render); });
-$("ajSave").addEventListener("click", async () => { AJ_CAMPOS.forEach(([k]) => { const v = parseFloat($("aj-" + k).value.replace(",", ".")); if (!isNaN(v) && v >= 0) AJ[k] = v; }); await Store.gravar("ajustes", AJ); $("ajMsg").textContent = "Salvo."; render(); });
+$("eAdd").addEventListener("click", () => { const nome = prompt("Nome do item (igual ao ingrediente do cardápio):"); if (!nome) return; const un = (prompt("Unidade (kg ou un):", "kg") || "kg").trim(); EST.push({id:slug(nome), nome, un, por: un === "un" ? 1 : .1, qtd:0, min:0, custo:0}); Store.gravar("estoque", EST).then(render); });
+$("ajSave").addEventListener("click", async () => { AJ_CAMPOS.concat(AJ_FIN).forEach(([k]) => { const v = parseFloat($("aj-" + k).value.replace(",", ".")); if (!isNaN(v) && v >= 0) AJ[k] = v; }); await Store.gravar("ajustes", AJ); $("ajMsg").textContent = "Salvo."; render(); });
 $("snd").addEventListener("click", () => { som = !som; $("snd").setAttribute("aria-pressed", som); $("snd").textContent = som ? "🔔 Som" : "🔕 Mudo"; if (som) beep(1); });
 let actx;
 function beep(n){ if (!som) return; try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); for (let i = 0; i < n; i++) { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(actx.destination); const t = actx.currentTime + i*.35; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.3, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .25); o.start(t); o.stop(t + .3); } } catch(e) {} }
@@ -600,8 +683,8 @@ $("demoGen").addEventListener("click", () => {
   const sab = (k, sem = []) => ({nome:S[k][0], ingredientes:S[k][1].filter(g => !sem.includes(g)), sem});
   const d = new Date(), p2 = x => String(x).padStart(2, "0"), base = p2(d.getDate()) + p2(d.getMonth()+1);
   const mk = (ago, st, itens, ent, km, extra = {}) => { const c = new Date(now() - ago*60000); const hist = {}; const fl = ["preparo","forno","pronto","saiu","entregue"]; const idx = fl.indexOf(st); fl.slice(0, idx + 1).forEach((s, i) => { if (!ent && s === "saiu") return; hist[s] = new Date(c.getTime() + (i+1) * Math.min(ago/(idx+2), 12) * 60000).toISOString(); });
-    const total = itens.reduce((s, i) => s + (i.tipo === "pizza" ? 54.99 : 14) * i.q, 0) + (ent ? 7 : 0);
-    return {id:"demo-" + Math.random().toString(36).slice(2, 8), demo:true, no: base + "-" + (1000 + Math.floor(Math.random()*9000)), criado:c.toISOString(), status:st, hist, baixado: st !== "novo", ...(N => ({cliente:{nome:N, tel:"(63) 99999-0000"}, pixNome: N + " Pereira da Silva"}))(nomes[Math.floor(Math.random()*nomes.length)]), entrega:ent, km, taxa: ent ? 7 : 0, endereco: ent ? "Rua Exemplo, 100 · Centro, Gurupi" : "", pagamento:"Pix", total:Math.round(total*100)/100, itens, ...extra}; };
+    const total = itens.reduce((s, i) => s + (i.tipo === "pizza" ? 54.99 : 14) * i.q, 0) + (ent ? 7 + (km || 0) : 0);
+    return {id:"demo-" + Math.random().toString(36).slice(2, 8), demo:true, no: base + "-" + (1000 + Math.floor(Math.random()*9000)), criado:c.toISOString(), status:st, hist, baixado: st !== "novo", ...(N => ({cliente:{nome:N, tel:"(63) 99999-0000"}, pixNome: N + " Pereira da Silva"}))(nomes[Math.floor(Math.random()*nomes.length)]), entrega:ent, km, taxa: ent ? Math.round((7 + (km || 0))*100)/100 : 0, endereco: ent ? "Rua Exemplo, 100 · Centro, Gurupi" : "", pagamento:"Pix", total:Math.round(total*100)/100, itens, ...extra}; };
   const pz = (q, ...ks) => ({tipo:"pizza", q, sabores:ks.map(k => sab(k)), borda:"Sem borda"});
   const ex = [
     mk(95, "entregue", [pz(1,0,1)], true, 3.2), mk(70, "entregue", [pz(2,4), {tipo:"bebida", nome:"Refrigerante 2 L", q:1}], false, 0),
