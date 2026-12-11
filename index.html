@@ -331,8 +331,9 @@ const CONFIG = {
   frete: {
     origem: {lat:-11.7149052, lon:-49.0573814},   // Av. Goiás, 417, Setor Aeroporto (posição aproximada: confirme no mapa)
     cidade: "Gurupi", uf: "TO",
-    // valor por faixa de distância; acima da última = fora da área (taxa a combinar)
-    faixas: [ {ateKm:2, valor:5}, {ateKm:4, valor:7}, {ateKm:6, valor:9}, {ateKm:8, valor:12}, {ateKm:12, valor:15} ]
+    // taxa = valor fixo por entrega + valor por km rodado (km com 1 casa, como aparece para o cliente)
+    taxaFixa: 5, porKm: 1,
+    maxKm: 15   // acima disso = fora da área (taxa a combinar pelo WhatsApp)
   },
   // domingo = 0 ... sábado = 6; null = fechado
   horario: [["18:00","23:30"],null,["18:00","23:00"],["18:00","23:00"],["18:00","23:00"],["18:00","00:00"],["18:00","00:00"]],
@@ -541,7 +542,7 @@ $("cList").addEventListener("click", e => {
 let geo = {st:"none"}, cid = null;   // st: none | ok | out | fail
 const FR = CONFIG.frete;
 const kmTxt = k => k.toLocaleString("pt-BR", {maximumFractionDigits:1}) + " km";
-const feeFor = k => FR.faixas.find(x => k <= x.ateKm)?.valor ?? null;
+const feeFor = k => k > FR.maxKm ? null : Math.round((FR.taxaFixa + FR.porKm * Math.round(k*10)/10) * 100) / 100;
 const gMsg = t => $("gMsg").textContent = t;
 function deliveryTxt(){
   const rua = $("fRua").value.trim(), num = $("fNum").value.trim(), comp = $("fEnd").value.trim(), cep = $("fCep").value.trim();
@@ -558,7 +559,7 @@ async function routeTo(lat, lon){
     if (!r.routes?.length) throw 0;
     const km = r.routes[0].distance / 1000, fee = feeFor(km);
     geo = {...geo, lat, lon, km, fee, st: fee == null ? "out" : "ok"};
-    gMsg(fee == null ? `${kmTxt(km)} pelas ruas. Fica fora da nossa área: a taxa será combinada pelo WhatsApp.` : `${kmTxt(km)} pelas ruas até você. Entrega: ${brl(fee)}.`);
+    gMsg(fee == null ? `${kmTxt(km)} pelas ruas. Fica fora da nossa área: a taxa será combinada pelo WhatsApp.` : `${kmTxt(km)} pelas ruas até você. Entrega: ${brl(fee)} (${brl(FR.taxaFixa)} + ${brl(FR.porKm)} por km).`);
   } catch(e) { geo = {...geo, lat, lon, st:"fail"}; gMsg("Não conseguimos calcular agora. Pode enviar o pedido: a pizzaria confirma a taxa pelo WhatsApp."); }
   renderCart();
 }
