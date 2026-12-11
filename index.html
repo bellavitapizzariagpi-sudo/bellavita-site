@@ -328,6 +328,8 @@ const CONFIG = {
     etapasCelular: ["img/fundo-1-massa-cel.jpg","img/fundo-2-molho-cel.jpg","img/fundo-3-queijo-cel.jpg","img/fundo-4-recheio-cel.jpg","img/fundo-5-assada-cel.jpg"],
     frente: "img/fundo-frente-farinha.jpg"     // partículas de farinha sobre preto; anda mais rápido
   },
+  // PAINEL DA PIZZARIA (admin.html): banco onde cada pedido também é gravado. Vazio = sem banco.
+  supabase: { url: "", chave: "" },
   // preço de pizza com mais de um sabor: "maior" (cobra o sabor mais caro) ou "media"
   regraPreco: "maior",
   // miniatura: ingrediente sem foto em img/ing/ fica de fora (true = usa um desenho simples no lugar)
@@ -606,11 +608,33 @@ $("cSend").addEventListener("click", e => {
   if (t.length < 10 || t.length > 11) miss.push("seu WhatsApp com DDD");
   if (ent && !(geo.st === "ok" || geo.st === "out" || geo.gps) && !($("fRua").value.trim() && $("fNum").value.trim())) miss.push("rua e número (ou use sua localização)");
   if (miss.length) { e.preventDefault(); $("cErr").textContent = "Falta preencher " + miss.join(", ") + "."; $("cErr").hidden = false; return; }
-  saveCli();
+  saveCli(); registrar(ent);
   $("dNo").textContent = orderNo(); $("dTel").textContent = $("fTel").value; $("dTxt").textContent = lastMsg.replace(/\*/g, "");
   $("dAgain").href = $("cSend").href;
   setTimeout(() => showDone(true), 50);
 });
+
+/* ---------- grava o pedido para o painel da pizzaria ---------- */
+function registrar(ent){
+  const sub = r2(cart.reduce((s, i) => s + unit(i)*i.q, 0)), taxa = ent && geo.st === "ok" ? geo.fee : 0;
+  const rua = $("fRua").value.trim(), nm = $("fNum").value.trim(), comp = $("fEnd").value.trim();
+  const ped = {no: orderNo(), criado: new Date().toISOString(), status: "novo", hist: {},
+    cliente: {nome: $("fNome").value.trim(), tel: $("fTel").value.trim()}, entrega: ent,
+    endereco: ent ? [rua + (nm ? ", " + nm : ""), comp].filter(Boolean).join(" · ") : "", km: ent && geo.km ? +geo.km.toFixed(1) : null,
+    lat: ent && geo.lat ? geo.lat : null, lon: ent && geo.lon ? geo.lon : null, taxa, subtotal: sub, total: r2(sub + taxa),
+    pagamento: $("fPag").value, troco: $("fPag").value === "Dinheiro" ? $("fTroco").value.trim() : "", obs: $("fObs").value.trim(),
+    itens: cart.map(i => i.k === "beb" ? {tipo: "bebida", nome: CONFIG.bebidas.find(b => b.id === i.id).nome, q: i.q, preco: unit(i)}
+      : {tipo: "pizza", q: i.q, preco: unit(i), borda: i.borda || "", obs: i.obs || "", sabores: i.sab.map(x => { const f = FL(x.id); return {nome: f.nome, sem: x.sem || [], add: x.add || [], ingredientes: f.ingredientes.filter(g => !(x.sem || []).includes(g)).concat(x.add || [])}; })})};
+  const SB = CONFIG.supabase || {};
+  if (SB.url && SB.chave) {
+    const {no, criado, status, hist, ...dados} = ped;
+    fetch(SB.url.replace(/\/$/, "") + "/rest/v1/pedidos", {method: "POST", keepalive: true, headers: {apikey: SB.chave, Authorization: "Bearer " + SB.chave, "Content-Type": "application/json", Prefer: "return=minimal"},
+      body: JSON.stringify({no, status, dados})}).catch(() => {});
+  } else {
+    // sem banco: guarda só neste navegador, para testar o painel (admin.html) no mesmo aparelho
+    try { const k = "pz-pedidos-demo", all = JSON.parse(localStorage.getItem(k) || "[]"); if (!all.some(p => p.no === ped.no)) { all.push({...ped, id: "loc-" + ped.no}); localStorage.setItem(k, JSON.stringify(all.slice(-200))); } } catch(e) {}
+  }
+}
 
 /* ---------- cardápio ---------- */
 const cats = [...new Set(CONFIG.sabores.map(s => s.cat || (s.tipo === "doce" ? "Doces" : "Pizzas")))].map(c => ({id:c, nome:c})).concat([{id:"beb", nome:"Bebidas"}]);

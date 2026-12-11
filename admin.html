@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Painel · Bella Vita Pizzaria</title>
+<meta name="claude:search" content="Painel interno de uma pizzaria para acompanhar pedidos em tempo real: fila na ordem em que cada pedido deve ser feito, alertas de atraso na entrega, capacidade do forno no dia, controle de estoque por ingrediente com baixa automática e alerta de estoque baixo, e resumo do dia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1e110b;--bg2:#2a170e;--ink:#fbf1e1;--soft:#cdb59c;--red:#cf1f24;--deep:#8e1015;--cream:#f6e3bf;--card:#2c1a11;--line:#4b2c1d;--ok:#2f9a4a;--warn:#e8a417;--bad:#e5484d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:15px/1.5 "Inter",system-ui,sans-serif;background:linear-gradient(160deg,#2c180f,#1a0e08 60%,#24130b) fixed}
+h1,h2,h3{font-family:"Caveat Brush",cursive;font-weight:400;margin:0;line-height:1.1}
+button,.btn{font:inherit;font-weight:600;border:0;border-radius:10px;min-height:40px;padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:inherit;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);text-decoration:none}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
+.red{background:var(--red);box-shadow:none;color:#fff}
+.green{background:var(--ok);box-shadow:none;color:#fff}
+input,select{font:inherit;color:var(--ink);background:#170c07;border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+.wrap{max-width:1400px;margin:0 auto;padding:0 16px}
+/* login */
+#login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.lbox{width:min(100%,380px);background:rgba(32,17,10,.92);border:1px solid var(--line);border-top:4px solid var(--red);border-radius:16px;padding:26px;display:grid;gap:12px}
+.lbox h1{font-size:40px;color:var(--cream)}
+.lbox label{display:grid;gap:4px;font-weight:600}
+.note{color:var(--soft);font-size:13px;margin:0}
+.err{color:#ff8a7a;font-weight:600;margin:0}
+/* topo */
+header{position:sticky;top:0;z-index:10;background:rgba(30,15,9,.94);backdrop-filter:blur(10px);border-top:3px solid var(--red);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-block:8px}
+header h1{font-size:28px;color:var(--cream);margin-right:auto}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button[aria-pressed=true]{background:var(--red);color:#fff;box-shadow:none}
+.mode{font-size:12px;color:var(--soft);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+@media(max-width:700px){header{position:static}header h1{font-size:24px;width:100%}.tabs button,header button{min-height:36px;padding:6px 10px;font-size:14px}}
+.clock{font-variant-numeric:tabular-nums;font-weight:700}
+/* alertas */
+.alerts{display:flex;flex-direction:column;gap:6px;margin:14px 0}
+.al{display:flex;gap:10px;align-items:center;border-radius:10px;padding:8px 12px;font-weight:600;border:1px solid}
+.al.bad{background:rgba(229,72,77,.16);border-color:rgba(229,72,77,.6)}
+.al.warn{background:rgba(232,164,23,.14);border-color:rgba(232,164,23,.55)}
+.al.info{background:rgba(255,255,255,.04);border-color:var(--line);font-weight:500}
+.al i{width:10px;height:10px;border-radius:50%;flex:none}
+.al.bad i{background:var(--bad)}.al.warn i{background:var(--warn)}.al.info i{background:var(--soft)}
+.al button{margin-left:auto;min-height:32px;padding:4px 10px;font-size:13px}
+/* números */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0}
+.kpi{background:rgba(32,17,10,.88);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi small{color:var(--soft);display:block}
+.kpi b{font-size:26px;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:99px;background:#170c07;overflow:hidden;margin-top:6px}
+.bar span{display:block;height:100%;background:var(--ok)}
+/* fila */
+.board{display:grid;grid-template-columns:repeat(4,minmax(240px,1fr));gap:12px;overflow-x:auto;padding-bottom:20px}
+.colm{background:rgba(32,17,10,.82);border:1px solid var(--line);border-radius:14px;padding:10px;min-height:200px}
+.colm h2{font-size:26px;color:var(--cream);display:flex;justify-content:space-between;align-items:center;padding:2px 4px 8px}
+.colm h2 span{font:700 14px Inter,sans-serif;background:var(--red);color:#fff;border-radius:99px;padding:0 9px}
+.ord{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:10px;padding:10px;margin-bottom:10px;cursor:pointer}
+.ord.warn{border-left-color:var(--warn)}.ord.bad{border-left-color:var(--bad);background:#341711}
+.ord .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ord .no{font-weight:700;font-size:16px}
+.ord .t{font-variant-numeric:tabular-nums;font-weight:700}
+.ord .first{background:var(--cream);color:var(--deep);font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin-right:6px}
+.ord ul{margin:6px 0;padding-left:18px;font-size:14px}
+.ord .meta{color:var(--soft);font-size:13px;display:flex;flex-wrap:wrap;gap:4px 10px}
+.ord .acts{display:flex;gap:6px;margin-top:8px}
+.ord .acts button{min-height:36px;flex:1}
+.empty{color:var(--soft);text-align:center;padding:20px 8px;font-size:14px}
+@media(max-width:900px){.board{grid-template-columns:repeat(4,minmax(260px,82vw));scroll-snap-type:x mandatory}.colm{scroll-snap-align:start}}
+/* tabelas */
+.panel{background:rgba(32,17,10,.88);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+.panel h2{font-size:30px;color:var(--cream);margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--soft);font-weight:600;font-size:13px}
+tr.low td{background:rgba(229,72,77,.12)}
+tr.mid td{background:rgba(232,164,23,.08)}
+td input{max-width:110px;padding:6px 8px}
+.pill{display:inline-block;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:700}
+.pill.bad{background:var(--bad);color:#fff}.pill.warn{background:var(--warn);color:#2a1700}.pill.ok{background:var(--ok);color:#fff}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.form label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.form small{font-weight:400;color:var(--soft)}
+.scroll{overflow-x:auto}
+/* detalhe */
+.ov{position:fixed;inset:0;background:rgba(10,5,3,.72);z-index:30;display:none;justify-content:flex-end}
+.ov.open{display:flex}
+.sheet{width:min(100%,480px);height:100%;overflow:auto;background:#22130c;border-left:1px solid var(--line);padding:18px}
+.sheet h2{font-size:34px;color:var(--cream)}
+.sheet .row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.sheet dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0}
+.sheet dt{color:var(--soft)}
+.tl{list-style:none;padding:0;margin:8px 0;color:var(--soft);font-size:14px}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <form class="lbox" id="lForm">
+    <h1>Painel da pizzaria</h1>
+    <p class="note">Área só para a equipe. Clientes não veem esta página.</p>
+    <label id="lEmailL">E-mail<input id="lEmail" type="email" autocomplete="username"></label>
+    <label><span id="lPassT">Senha</span><input id="lPass" type="password" autocomplete="current-password"></label>
+    <button class="red" type="submit">Entrar</button>
+    <p class="err" id="lErr" hidden></p>
+    <p class="note" id="lHint"></p>
+  </form>
+</section>
+
+<div id="app" hidden>
+<header><div class="wrap">
+  <h1>Bella Vita · Painel</h1>
+  <div class="tabs" id="tabs">
+    <button type="button" data-t="ped" aria-pressed="true">Pedidos</button>
+    <button type="button" data-t="est" aria-pressed="false">Estoque</button>
+    <button type="button" data-t="dia" aria-pressed="false">Resumo do dia</button>
+    <button type="button" data-t="aj" aria-pressed="false">Ajustes</button>
+  </div>
+  <span class="mode" id="modeTxt"></span>
+  <button type="button" id="snd" aria-pressed="true" title="Som dos alertas">🔔 Som</button>
+  <span class="clock" id="clock"></span>
+  <button type="button" id="logout">Sair</button>
+</div></header>
+
+<main class="wrap">
+  <div class="alerts" id="alerts" aria-live="polite"></div>
+
+  <section id="t-ped">
+    <div class="kpis" id="kpis"></div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <section id="t-est" hidden>
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px">
+        <h2 style="margin:0">Estoque</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="eAdd">+ Novo item</button><button type="button" class="green" id="eSave">Salvar estoque</button></div>
+      </div>
+      <p class="note">A baixa é automática quando o pedido entra em preparo (meio a meio baixa metade da porção de cada sabor; ingrediente que o cliente tirou não baixa). Se o pedido for cancelado depois, o estoque volta. Para registrar uma compra, some no campo "Entrada".</p>
+      <div class="scroll"><table id="eTab"></table></div>
+    </div>
+  </section>
+
+  <section id="t-dia" hidden>
+    <div class="kpis" id="dKpis"></div>
+    <div class="grid2">
+      <div class="panel"><h2>Sabores mais pedidos hoje</h2><div id="dSab"></div></div>
+      <div class="panel"><h2>Pedidos por hora</h2><div id="dHora"></div></div>
+    </div>
+    <div class="panel"><h2>Pedidos de hoje</h2><div class="scroll"><table id="dTab"></table></div></div>
+  </section>
+
+  <section id="t-aj" hidden>
+    <div class="panel">
+      <h2>Capacidade e tempos</h2>
+      <div class="form" id="ajForm"></div>
+      <p style="margin:14px 0 0"><button type="button" class="green" id="ajSave">Salvar ajustes</button> <span class="note" id="ajMsg"></span></p>
+    </div>
+    <div class="panel" id="demoBox">
+      <h2>Modo de demonstração</h2>
+      <p class="note">Sem banco ligado, os pedidos ficam só neste navegador. Pedidos feitos no site, neste mesmo navegador, também aparecem aqui.</p>
+      <p style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0"><button type="button" id="demoGen">Criar pedidos de exemplo</button><button type="button" id="demoClr">Apagar pedidos de exemplo</button></p>
+    </div>
+  </section>
+</main>
+</div>
+
+<div class="ov" id="ov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="oTitle"><div id="oBody"></div></div></div>
+
+<script>
+{
+/* ================= CONFIGURAÇÃO ================= */
+// Banco de dados (Supabase). Vazio = modo de demonstração, só neste navegador.
+// Os mesmos valores vão no index.html (CONFIG.supabase) para o site gravar os pedidos.
+const SUPABASE = { url: "", chave: "" };
+const PIN_DEMO = "1234";   // senha do modo de demonstração (não é segura: é só para testar)
+const NOME = "Bella Vita Pizzaria";
+/* ================================================= */
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const brl = v => (+v || 0).toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
+const num = (v, d = 2) => (+v || 0).toLocaleString("pt-BR", {maximumFractionDigits:d});
+const slug = t => String(t).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const hhmm = t => new Date(t).toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"});
+const mins = ms => Math.round(ms / 60000);
+const now = () => Date.now();
+
+/* ---------- padrões ---------- */
+const AJ0 = {
+  capHora: 12,          // pizzas que o forno entrega por hora
+  horasDia: 5.5,        // horas de funcionamento hoje
+  tPreparo: 8,          // min para montar a pizza
+  tForno: 12,           // min de forno
+  tSaida: 8,            // min fixos de entrega (sair, estacionar)
+  tKm: 3,               // min por km rodado
+  promEntrega: 50,      // tempo prometido ao cliente (entrega), min
+  promRetirada: 30,     // tempo prometido (retirada), min
+  novoMax: 3,           // alerta se pedido novo não for aceito em X min
+  esperaMax: 60         // alerta se a espera estimada passar de X min
+};
+// unidade, porção por pizza inteira (ou por unidade de bebida), quantidade, mínimo
+const EST0 = [
+  ["massa","Massa (disco)","un",1,40,15], ["caixa","Caixa de pizza","un",1,60,20],
+  ["molho","Molho","kg",.12,6,2], ["mucarela","Muçarela","kg",.25,10,3], ["calabresa","Calabresa","kg",.12,4,1.5],
+  ["bacon","Bacon","kg",.1,3,1], ["presunto","Presunto","kg",.12,3,1], ["frango-desfiado","Frango desfiado","kg",.18,4,1.5],
+  ["frango-com-creme","Frango com creme","kg",.2,3,1], ["carne-de-sol","Carne de sol","kg",.18,4,1.5],
+  ["carne-de-sol-ao-creme","Carne de sol ao creme","kg",.2,3,1], ["catupiry","Catupiry","kg",.1,3,1], ["cheddar","Cheddar","kg",.1,2,.8],
+  ["cream-cheese","Cream cheese (borda)","kg",.08,1.5,.5], ["4-queijos","Mix 4 queijos (borda)","kg",.1,1.5,.5],
+  ["tomate","Tomate","kg",.08,3,1], ["cebola","Cebola","kg",.06,3,1], ["azeitona","Azeitona","kg",.03,1.5,.5], ["oregano","Orégano","kg",.002,.3,.1],
+  ["milho","Milho","kg",.08,2,.7], ["ovo","Ovo","un",2,60,20], ["banana-da-terra","Banana da terra","kg",.15,3,1],
+  ["pimenta-biquinho","Pimenta biquinho","kg",.03,1,.3], ["pimentao","Pimentão","kg",.05,2,.6],
+  ["refrigerante-2-l","Refrigerante 2 L","un",1,24,8], ["refrigerante-lata","Refrigerante lata","un",1,48,12],
+  ["suco-natural-500-ml","Suco natural 500 ml","un",1,20,6], ["agua-mineral-500-ml","Água mineral 500 ml","un",1,24,8], ["cerveja-long-neck","Cerveja long neck","un",1,48,12]
+].map(([id, nome, un, por, qtd, min]) => ({id, nome, un, por, qtd, min}));
+const BORDA_POR = .08;   // kg de recheio por borda
+const STATUS = {novo:"Novo", preparo:"Em preparo", forno:"No forno", pronto:"Pronto", saiu:"Saiu para entrega", entregue:"Entregue", cancelado:"Cancelado"};
+const COLS = [["novo","Novos"],["preparo","Em preparo"],["forno","No forno"],["pronto","Prontos e na rua"]];
+
+/* ---------- armazenamento ---------- */
+const online = !!(SUPABASE.url && SUPABASE.chave);
+const LS = {get:(k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e) { return d; } }, set:(k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} }};
+let token = null;
+const sb = async (path, opt = {}) => {
+  const r = await fetch(SUPABASE.url.replace(/\/$/, "") + path, {...opt, headers:{apikey:SUPABASE.chave, Authorization:"Bearer " + (token || SUPABASE.chave), "Content-Type":"application/json", Prefer:"return=representation", ...(opt.headers || {})}});
+  if (!r.ok) throw new Error((await r.text()) || r.status);
+  return r.status === 204 ? null : r.json();
+};
+const Store = online ? {
+  async login(email, senha){ const r = await sb("/auth/v1/token?grant_type=password", {method:"POST", body:JSON.stringify({email, password:senha})}); token = r.access_token; sessionStorage.setItem("pz-tok", JSON.stringify({t:token, exp:now() + r.expires_in*1000})); },
+  restore(){ const s = JSON.parse(sessionStorage.getItem("pz-tok") || "null"); if (s && s.exp > now() + 60000) { token = s.t; return true; } return false; },
+  logout(){ token = null; sessionStorage.removeItem("pz-tok"); },
+  async pedidos(){ const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() - 1);
+    const rows = await sb(`/rest/v1/pedidos?select=*&criado=gte.${d.toISOString()}&order=criado.asc`); return rows.map(r => ({...r.dados, id:r.id, no:r.no, criado:r.criado, status:r.status, hist:r.hist || {}, baixado:r.baixado})); },
+  async atualizar(p, campos){ const row = {}; ["status","hist","baixado"].forEach(k => { if (k in campos) row[k] = campos[k]; }); await sb(`/rest/v1/pedidos?id=eq.${encodeURIComponent(p.id)}`, {method:"PATCH", body:JSON.stringify(row)}); },
+  async ler(k, d){ const r = await sb(`/rest/v1/painel?chave=eq.${k}&select=valor`); return r.length ? r[0].valor : d; },
+  async gravar(k, v){ await sb("/rest/v1/painel", {method:"POST", headers:{Prefer:"resolution=merge-duplicates"}, body:JSON.stringify({chave:k, valor:v})}); }
+} : {
+  async login(_, senha){ if (senha !== PIN_DEMO) throw new Error("Senha errada."); sessionStorage.setItem("pz-demo", "1"); },
+  restore(){ return sessionStorage.getItem("pz-demo") === "1"; },
+  logout(){ sessionStorage.removeItem("pz-demo"); },
+  async pedidos(){ return LS.get("pz-pedidos-demo", []); },
+  async atualizar(p, campos){ const all = LS.get("pz-pedidos-demo", []); const i = all.findIndex(x => x.id === p.id); if (i >= 0) { all[i] = {...all[i], ...campos}; LS.set("pz-pedidos-demo", all); } },
+  async ler(k, d){ return LS.get("pz-painel-" + k, d); },
+  async gravar(k, v){ LS.set("pz-painel-" + k, v); }
+};
+
+/* ---------- estado ---------- */
+let AJ = {...AJ0}, EST = EST0.map(x => ({...x})), PED = [], tab = "ped", som = true, seen = new Set(), alertKeys = new Set(), firstLoad = true;
+
+/* ---------- login ---------- */
+if (!online) { $("lEmailL").hidden = true; $("lPassT").textContent = "Senha do painel"; $("lHint").textContent = "Modo de demonstração (sem banco ligado). Senha: " + PIN_DEMO + "."; }
+else $("lHint").textContent = "Use o e-mail e a senha cadastrados para a equipe.";
+$("lForm").addEventListener("submit", async e => {
+  e.preventDefault(); $("lErr").hidden = true;
+  try { await Store.login($("lEmail").value.trim(), $("lPass").value); start(); }
+  catch(err) { $("lErr").textContent = online ? "E-mail ou senha não conferem." : "Senha errada."; $("lErr").hidden = false; }
+});
+$("logout").addEventListener("click", () => { Store.logout(); location.reload(); });
+if (Store.restore()) start();
+
+async function start(){
+  $("login").hidden = true; $("app").hidden = false;
+  $("modeTxt").textContent = online ? "Conectado ao banco" : "Demonstração";
+  $("demoBox").hidden = online;
+  try { AJ = {...AJ0, ...(await Store.ler("ajustes", {}))}; const e = await Store.ler("estoque", null); if (e && e.length) EST = e; } catch(err) {}
+  await refresh();
+  setInterval(refresh, online ? 10000 : 4000);
+  setInterval(render, 15000);
+  addEventListener("storage", e => { if (e.key === "pz-pedidos-demo") refresh(); });
+  tick(); setInterval(tick, 1000);
+}
+const tick = () => { $("clock").textContent = new Date().toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"}); };
+async function refresh(){
+  try { PED = await Store.pedidos(); } catch(err) { showConnErr(err); return; }
+  const novos = PED.filter(p => p.status === "novo" && !seen.has(p.id));
+  if (!firstLoad && novos.length) beep(2);
+  PED.forEach(p => seen.add(p.id)); firstLoad = false;
+  render();
+}
+function showConnErr(err){ $("alerts").innerHTML = `<div class="al bad"><i></i>Sem conexão com o banco. Tentando de novo… <small style="font-weight:400">(${esc(String(err.message).slice(0,120))})</small></div>`; if (/JWT|401|expired/i.test(err.message)) { Store.logout(); location.reload(); } }
+
+/* ---------- cálculos ---------- */
+const pizzas = p => (p.itens || []).filter(i => i.tipo === "pizza").reduce((s, i) => s + i.q, 0);
+const ativo = p => !["entregue","cancelado"].includes(p.status) && !(p.status === "saiu");
+const naRua = p => p.status === "saiu";
+const desloc = p => p.entrega ? AJ.tSaida + AJ.tKm * (+p.km || 3) : 0;
+function prazo(p){ return new Date(p.criado).getTime() + (p.entrega ? AJ.promEntrega : AJ.promRetirada) * 60000; }
+function restante(p){   // minutos de trabalho que ainda faltam até sair/entregar
+  const forno = AJ.tForno, prep = AJ.tPreparo;
+  if (p.status === "novo") return prep + forno;
+  if (p.status === "preparo") return Math.max(2, prep - mins(now() - new Date(p.hist?.preparo || now()).getTime())) + forno;
+  if (p.status === "forno") return Math.max(1, forno - mins(now() - new Date(p.hist?.forno || now()).getTime()));
+  return 0;
+}
+// hora limite para começar (ou avançar) sem atrasar a entrega
+const limite = p => prazo(p) - (restante(p) + desloc(p)) * 60000;
+function nivel(p){
+  if (["entregue","cancelado"].includes(p.status)) return "ok";
+  const t = now();
+  if (t > prazo(p)) return "bad";
+  if (naRua(p)) return t > prazo(p) - 5*60000 ? "warn" : "ok";
+  if (p.status === "pronto" && p.entrega && t > prazo(p) - desloc(p)*60000) return "bad";
+  if (t > limite(p)) return "warn";
+  if (p.status === "novo" && t - new Date(p.criado) > AJ.novoMax*60000) return "warn";
+  return "ok";
+}
+const hoje = () => { const d = new Date(); d.setHours(0,0,0,0); return d.getTime(); };
+const doDia = () => PED.filter(p => new Date(p.criado).getTime() >= hoje());
+function filaPizzas(){ return PED.filter(p => ["novo","preparo","forno"].includes(p.status)).reduce((s, p) => s + pizzas(p), 0); }
+const esperaAgora = () => Math.round(filaPizzas() / AJ.capHora * 60 + AJ.tPreparo + AJ.tForno);
+
+/* ---------- estoque ---------- */
+const E = id => EST.find(e => e.id === id);
+function consumo(p){   // {id: quantidade}
+  const c = {};
+  const add = (id, q) => { if (E(id)) c[id] = (c[id] || 0) + q; };
+  (p.itens || []).forEach(i => {
+    if (i.tipo === "bebida") { add(slug(i.nome), i.q * (E(slug(i.nome))?.por || 1)); return; }
+    add("massa", i.q * E("massa")?.por || i.q); add("caixa", i.q);
+    const n = i.sabores.length || 1;
+    i.sabores.forEach(s => (s.ingredientes || []).forEach(g => { const e = E(slug(g)); if (e) add(e.id, i.q * e.por / n); }));
+    if (i.borda && slug(i.borda) !== "sem-borda") add(slug(i.borda), i.q * BORDA_POR);
+  });
+  return c;
+}
+async function baixar(p, sinal){
+  const c = consumo(p);
+  Object.entries(c).forEach(([id, q]) => { const e = E(id); e.qtd = Math.round((e.qtd - sinal*q) * 1000) / 1000; });
+  await Store.gravar("estoque", EST);
+}
+const estNivel = e => e.qtd <= e.min ? "low" : e.qtd <= e.min * 1.5 ? "mid" : "";
+const daPara = e => e.por > 0 ? Math.floor(Math.max(0, e.qtd) / e.por) : Infinity;
+
+/* ---------- ações nos pedidos ---------- */
+const NEXT = p => ({novo:"preparo", preparo:"forno", forno:"pronto", pronto: p.entrega ? "saiu" : "entregue", saiu:"entregue"})[p.status];
+const NEXT_TXT = p => ({novo:"Aceitar e preparar", preparo:"Foi pro forno", forno:"Ficou pronta", pronto: p.entrega ? "Saiu p/ entrega" : "Cliente retirou", saiu:"Entregue"})[p.status];
+async function mover(p, st){
+  const hist = {...(p.hist || {}), [st]: new Date().toISOString()};
+  const campos = {status:st, hist};
+  if (st === "preparo" && !p.baixado) { await baixar(p, +1); campos.baixado = true; }
+  if (st === "cancelado" && p.baixado) { await baixar(p, -1); campos.baixado = false; }
+  try { await Store.atualizar(p, campos); Object.assign(p, campos); } catch(err) { alert("Não deu para salvar: " + err.message); }
+  render(); if ($("ov").classList.contains("open")) openOrd(p.id);
+}
+const waCli = (p, txt) => "https://wa.me/55" + String(p.cliente?.tel || "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "") + "?text=" + encodeURIComponent(txt);
+const msgPara = (p, st) => ({
+  preparo: `Olá, ${p.cliente?.nome || ""}! Recebemos seu pedido nº ${p.no} e já estamos preparando. Previsão: ${hhmm(prazo(p))}.`,
+  saiu: `Seu pedido nº ${p.no} saiu para entrega! 🍕`,
+  pronto: `Seu pedido nº ${p.no} está pronto para retirada no balcão.`,
+  atraso: `Olá, ${p.cliente?.nome || ""}. Seu pedido nº ${p.no} vai atrasar um pouco, pedimos desculpas. Já está a caminho em breve.`
+})[st];
+
+/* ---------- desenho ---------- */
+function render(){
+  renderAlerts();
+  if (tab === "ped") renderBoard();
+  if (tab === "est") renderEst();
+  if (tab === "dia") renderDia();
+}
+function renderAlerts(){
+  const out = [];
+  PED.forEach(p => {
+    const n = nivel(p); if (n === "ok") return;
+    const t = now(), late = mins(t - prazo(p));
+    let txt;
+    if (naRua(p)) txt = late > 0 ? `Entrega demorando: pedido ${p.no} saiu às ${hhmm(p.hist?.saiu)} e passou ${late} min do prometido` : `Pedido ${p.no} na rua chegando no limite (${hhmm(prazo(p))})`;
+    else if (late > 0) txt = `Pedido ${p.no} atrasado ${late} min (prometido ${hhmm(prazo(p))}) · ${STATUS[p.status]}`;
+    else if (p.status === "novo" && t - new Date(p.criado) > AJ.novoMax*60000 && t <= limite(p)) txt = `Pedido ${p.no} esperando ser aceito há ${mins(t - new Date(p.criado))} min`;
+    else if (p.status === "pronto" && p.entrega) txt = `Pedido ${p.no} pronto e parado: precisa sair agora para não atrasar`;
+    else txt = `Pedido ${p.no} precisa ${p.status === "novo" ? "começar" : "avançar"} agora para sair no prazo (${hhmm(prazo(p))})`;
+    out.push({k:"p" + p.id + n, n, txt, id:p.id, ord: n === "bad" ? 0 : 1});
+  });
+  EST.forEach(e => { if (e.qtd <= e.min) out.push({k:"e" + e.id, n: e.qtd <= 0 ? "bad" : "warn", txt:`Estoque baixo: ${e.nome} com ${num(e.qtd)} ${e.un} (mínimo ${num(e.min)} ${e.un})` + (e.por ? ` · dá para ~${daPara(e)} pizzas` : ""), est:1, ord:2}); });
+  const w = esperaAgora();
+  if (w > AJ.esperaMax) out.push({k:"cap", n:"warn", txt:`Cozinha cheia: ${filaPizzas()} pizzas na fila, espera estimada de ${w} min para um pedido novo`, ord:1});
+  const feitas = doDia().filter(p => p.status !== "cancelado").reduce((s, p) => s + pizzas(p), 0), cap = Math.round(AJ.capHora * AJ.horasDia);
+  if (feitas >= cap * .85) out.push({k:"capd", n: feitas >= cap ? "bad" : "warn", txt:`Capacidade do dia: ${feitas} de ${cap} pizzas`, ord:1});
+  out.sort((a, b) => a.ord - b.ord);
+  const novosBad = out.filter(a => a.n === "bad" && !alertKeys.has(a.k));
+  if (novosBad.length && !firstLoad) beep(1);
+  alertKeys = new Set(out.map(a => a.k));
+  $("alerts").innerHTML = out.length ? out.slice(0, 8).map(a => `<div class="al ${a.n}"><i></i><span>${esc(a.txt)}</span>${a.id ? `<button type="button" data-open="${esc(a.id)}">Ver</button>` : a.est ? `<button type="button" data-tab="est">Estoque</button>` : ""}</div>`).join("") + (out.length > 8 ? `<div class="al info"><i></i>Mais ${out.length - 8} alertas</div>` : "")
+    : `<div class="al info"><i></i>Tudo em dia. Nenhum atraso nem estoque baixo.</div>`;
+}
+function card(p, first){
+  const n = nivel(p), t = now(), idade = mins(t - new Date(p.criado));
+  const its = (p.itens || []).map(i => i.tipo === "pizza" ? `${i.q}× ${i.sabores.map(s => (i.sabores.length > 1 ? "½ " : "") + s.nome + (s.sem?.length ? ` (sem ${s.sem.join(", ").toLowerCase()})` : "")).join(" + ")}${i.borda && slug(i.borda) !== "sem-borda" ? ` · borda ${i.borda.toLowerCase()}` : ""}` : `${i.q}× ${i.nome}`);
+  const lim = limite(p);
+  const quando = ["novo","preparo","forno"].includes(p.status) ? (t > lim ? `<b style="color:var(--warn)">já devia ter ${p.status === "novo" ? "começado" : "avançado"}</b>` : `${({novo:"começar", preparo:"pro forno", forno:"tirar do forno"})[p.status]} até ${hhmm(p.status === "novo" ? lim : prazo(p) - (desloc(p) + (p.status === "preparo" ? AJ.tForno : 0))*60000)}`) : naRua(p) ? `saiu ${hhmm(p.hist?.saiu)}` : `pronto ${p.hist?.pronto ? hhmm(p.hist.pronto) : ""}`;
+  return `<article class="ord ${n}" data-open="${esc(p.id)}">
+    <div class="top"><span class="no">${first ? `<span class="first">FAZER 1º</span>` : ""}#${esc(p.no)}</span><span class="t" title="Tempo desde o pedido">${idade} min</span></div>
+    <ul>${its.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+    <div class="meta"><span>${p.entrega ? `🛵 ${p.km ? num(p.km,1) + " km" : "entrega"}` : "🏠 retirada"}</span><span>entregar até ${hhmm(prazo(p))}</span><span>${quando}</span></div>
+    ${p.obs ? `<div class="meta">Obs.: ${esc(p.obs)}</div>` : ""}
+    <div class="acts"><button type="button" class="${p.status === "novo" ? "red" : "green"}" data-mv="${esc(p.id)}">${NEXT_TXT(p)}</button></div>
+  </article>`;
+}
+function renderBoard(){
+  const vis = PED.filter(p => !["entregue","cancelado"].includes(p.status));
+  const ord = [...vis].sort((a, b) => limite(a) - limite(b));
+  const firstId = ord.find(p => ["novo","preparo"].includes(p.status))?.id;
+  const feitas = doDia().filter(p => p.status !== "cancelado").reduce((s, p) => s + pizzas(p), 0), cap = Math.round(AJ.capHora * AJ.horasDia);
+  const atras = vis.filter(p => nivel(p) === "bad").length;
+  $("kpis").innerHTML = [
+    ["Pizzas na fila", filaPizzas(), `${vis.filter(ativo).length} pedidos em andamento`],
+    ["Espera para pedido novo", esperaAgora() + " min", `forno: ${AJ.capHora} pizzas/hora`],
+    ["Atrasados", atras, atras ? "veja os alertas acima" : "nenhum"],
+    ["Pizzas hoje", `${feitas} / ${cap}`, `<div class="bar"><span style="width:${Math.min(100, feitas/cap*100)}%;background:${feitas >= cap ? "var(--bad)" : feitas >= cap*.85 ? "var(--warn)" : "var(--ok)"}"></span></div>`]
+  ].map(([a, b, c]) => `<div class="kpi"><small>${a}</small><b>${b}</b><small>${c}</small></div>`).join("");
+  $("board").innerHTML = COLS.map(([st, nome]) => {
+    const list = ord.filter(p => st === "pronto" ? ["pronto","saiu"].includes(p.status) : p.status === st);
+    return `<div class="colm"><h2>${nome} <span>${list.length}</span></h2>${list.length ? list.map(p => card(p, p.id === firstId)).join("") : `<div class="empty">Nenhum pedido aqui.</div>`}</div>`;
+  }).join("");
+}
+function openOrd(id){
+  const p = PED.find(x => String(x.id) === String(id)); if (!p) return;
+  const c = consumo(p), nx = NEXT(p);
+  $("oBody").innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="oTitle">Pedido #${esc(p.no)}</h2><button type="button" data-close aria-label="Fechar">✕</button></div>
+    <p style="margin:0"><span class="pill ${nivel(p)}">${STATUS[p.status]}</span> · feito às ${hhmm(p.criado)} · entregar até ${hhmm(prazo(p))}</p>
+    <dl><dt>Cliente</dt><dd>${esc(p.cliente?.nome)}</dd><dt>WhatsApp</dt><dd>${esc(p.cliente?.tel)}</dd>
+      <dt>Recebe</dt><dd>${p.entrega ? `Entrega${p.km ? ` · ${num(p.km,1)} km` : ""}<br>${esc(p.endereco || "")}` : "Retira no balcão"}</dd>
+      <dt>Pagamento</dt><dd>${esc(p.pagamento || "")}${p.troco ? ` · troco p/ ${esc(p.troco)}` : ""}</dd>
+      <dt>Total</dt><dd><b>${brl(p.total)}</b>${p.taxa ? ` (entrega ${brl(p.taxa)})` : ""}</dd>${p.obs ? `<dt>Obs.</dt><dd>${esc(p.obs)}</dd>` : ""}</dl>
+    <h3 style="font-size:24px;margin-top:8px">Itens</h3>
+    <ul>${(p.itens || []).map(i => i.tipo === "pizza" ? `<li>${i.q}× Pizza ${i.sabores.length > 1 ? "meio a meio" : ""}<ul>${i.sabores.map(s => `<li>${i.sabores.length > 1 ? "½ " : ""}${esc(s.nome)}${s.sem?.length ? ` <i>sem ${esc(s.sem.join(", ").toLowerCase())}</i>` : ""}</li>`).join("")}${i.borda && slug(i.borda) !== "sem-borda" ? `<li>Borda ${esc(i.borda)}</li>` : ""}${i.obs ? `<li>Obs.: ${esc(i.obs)}</li>` : ""}</ul></li>` : `<li>${i.q}× ${esc(i.nome)}</li>`).join("")}</ul>
+    <div class="row">${nx ? `<button type="button" class="red" data-mv="${esc(p.id)}">${NEXT_TXT(p)}</button>` : ""}
+      ${p.status !== "cancelado" && p.status !== "entregue" ? `<button type="button" data-cancel="${esc(p.id)}">Cancelar pedido</button>` : ""}</div>
+    <div class="row">
+      ${p.cliente?.tel ? `<a class="btn" target="_blank" rel="noopener" href="${waCli(p, msgPara(p, p.status === "novo" ? "preparo" : p.status === "pronto" && !p.entrega ? "pronto" : p.status === "saiu" ? "saiu" : nivel(p) !== "ok" ? "atraso" : "preparo"))}">Mandar mensagem ao cliente</a>` : ""}
+      ${p.entrega && (p.lat || p.endereco) ? `<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(p.lat ? p.lat + "," + p.lon : p.endereco)}">Rota no mapa</a>` : ""}
+    </div>
+    <h3 style="font-size:22px;margin-top:10px">Linha do tempo</h3>
+    <ul class="tl">${Object.entries({novo:p.criado, ...(p.hist || {})}).map(([k, v]) => `<li>${hhmm(v)} · ${STATUS[k] || k}</li>`).join("")}</ul>
+    <h3 style="font-size:22px;margin-top:10px">Estoque usado ${p.baixado ? "(já baixado)" : "(baixa ao aceitar)"}</h3>
+    <ul class="tl">${Object.entries(c).map(([id, q]) => `<li>${esc(E(id).nome)}: ${num(q, 3)} ${E(id).un}</li>`).join("") || "<li>Nada cadastrado no estoque para estes itens.</li>"}</ul>`;
+  $("ov").classList.add("open");
+}
+function renderEst(){
+  const rows = [...EST].sort((a, b) => (estNivel(a) === "low" ? 0 : estNivel(a) === "mid" ? 1 : 2) - (estNivel(b) === "low" ? 0 : estNivel(b) === "mid" ? 1 : 2) || a.nome.localeCompare(b.nome));
+  $("eTab").innerHTML = `<tr><th>Item</th><th>Tem agora</th><th>Entrada</th><th>Mínimo</th><th>Porção por pizza</th><th>Dá para</th><th></th></tr>` + rows.map(e => `
+    <tr class="${estNivel(e)}" data-e="${esc(e.id)}"><td><b>${esc(e.nome)}</b> <small class="note">${esc(e.un)}</small></td>
+    <td>${num(e.qtd, 3)} ${esc(e.un)} ${estNivel(e) === "low" ? `<span class="pill bad">baixo</span>` : estNivel(e) === "mid" ? `<span class="pill warn">atenção</span>` : ""}</td>
+    <td><input type="number" step="any" inputmode="decimal" data-f="in" placeholder="+ compra" aria-label="Entrada de ${esc(e.nome)}"></td>
+    <td><input type="number" step="any" inputmode="decimal" data-f="min" value="${e.min}" aria-label="Mínimo de ${esc(e.nome)}"></td>
+    <td><input type="number" step="any" inputmode="decimal" data-f="por" value="${e.por}" aria-label="Porção de ${esc(e.nome)}"></td>
+    <td>${e.por ? `~${daPara(e)} ${e.un === "un" && e.por === 1 && !["massa","caixa"].includes(e.id) ? "un" : "pizzas"}` : "–"}</td>
+    <td><button type="button" data-fix="${esc(e.id)}" title="Corrigir a quantidade contada">Contagem</button></td></tr>`).join("");
+}
+async function saveEst(){
+  document.querySelectorAll("#eTab tr[data-e]").forEach(tr => {
+    const e = E(tr.dataset.e), v = f => tr.querySelector(`[data-f="${f}"]`).value.replace(",", ".");
+    const inc = parseFloat(v("in")); if (!isNaN(inc)) e.qtd = Math.round((e.qtd + inc) * 1000) / 1000;
+    const mn = parseFloat(v("min")); if (!isNaN(mn)) e.min = mn;
+    const pr = parseFloat(v("por")); if (!isNaN(pr)) e.por = pr;
+  });
+  await Store.gravar("estoque", EST); render();
+}
+function renderDia(){
+  const d = doDia(), val = d.filter(p => p.status !== "cancelado");
+  const fat = val.reduce((s, p) => s + (+p.total || 0), 0), pz = val.reduce((s, p) => s + pizzas(p), 0);
+  const ent = val.filter(p => p.status === "entregue" && p.hist?.entregue), tm = ent.length ? Math.round(ent.reduce((s, p) => s + (new Date(p.hist.entregue) - new Date(p.criado)), 0) / ent.length / 60000) : null;
+  const noPrazo = ent.filter(p => new Date(p.hist.entregue).getTime() <= prazo(p)).length;
+  $("dKpis").innerHTML = [["Pedidos", val.length, `${d.length - val.length} cancelados`], ["Faturamento", brl(fat), `ticket médio ${brl(val.length ? fat/val.length : 0)}`], ["Pizzas", pz, `capacidade ${Math.round(AJ.capHora*AJ.horasDia)}`],
+    ["Tempo médio até entregar", tm == null ? "–" : tm + " min", ent.length ? `${noPrazo} de ${ent.length} no prazo` : "nenhum entregue ainda"]].map(([a, b, c]) => `<div class="kpi"><small>${a}</small><b>${b}</b><small>${c}</small></div>`).join("");
+  const sab = {}; val.forEach(p => (p.itens || []).filter(i => i.tipo === "pizza").forEach(i => i.sabores.forEach(s => sab[s.nome] = (sab[s.nome] || 0) + i.q / i.sabores.length)));
+  const top = Object.entries(sab).sort((a, b) => b[1] - a[1]), mx = top[0]?.[1] || 1;
+  $("dSab").innerHTML = top.length ? top.map(([n, q]) => `<div style="margin:6px 0"><div style="display:flex;justify-content:space-between"><span>${esc(n)}</span><b>${num(q,1)}</b></div><div class="bar"><span style="width:${q/mx*100}%;background:var(--red)"></span></div></div>`).join("") : `<p class="note">Sem pedidos hoje.</p>`;
+  const hr = {}; val.forEach(p => { const h = new Date(p.criado).getHours(); hr[h] = (hr[h] || 0) + pizzas(p); });
+  const hs = Object.keys(hr).map(Number).sort((a, b) => a - b), mh = Math.max(1, ...Object.values(hr));
+  $("dHora").innerHTML = hs.length ? hs.map(h => `<div style="margin:6px 0"><div style="display:flex;justify-content:space-between"><span>${String(h).padStart(2,"0")}h</span><b>${hr[h]} pizza${hr[h] > 1 ? "s" : ""}</b></div><div class="bar"><span style="width:${hr[h]/mh*100}%;background:${hr[h] > AJ.capHora ? "var(--warn)" : "var(--ok)"}"></span></div></div>`).join("") + `<p class="note">Barra amarela: passou da capacidade do forno (${AJ.capHora}/hora).</p>` : `<p class="note">Sem pedidos hoje.</p>`;
+  $("dTab").innerHTML = `<tr><th>Nº</th><th>Hora</th><th>Cliente</th><th>Tipo</th><th>Pizzas</th><th>Total</th><th>Situação</th></tr>` + [...d].sort((a, b) => new Date(b.criado) - new Date(a.criado)).map(p => `<tr data-open="${esc(p.id)}" style="cursor:pointer"><td>#${esc(p.no)}</td><td>${hhmm(p.criado)}</td><td>${esc(p.cliente?.nome)}</td><td>${p.entrega ? "Entrega" : "Retirada"}</td><td>${pizzas(p)}</td><td>${brl(p.total)}</td><td><span class="pill ${p.status === "cancelado" ? "bad" : nivel(p)}">${STATUS[p.status]}</span></td></tr>`).join("");
+}
+const AJ_CAMPOS = [["capHora","Pizzas por hora no forno",""],["horasDia","Horas abertas hoje",""],["tPreparo","Minutos para montar",""],["tForno","Minutos de forno",""],["tSaida","Minutos fixos da entrega","sair, estacionar, entregar"],["tKm","Minutos por km rodado",""],["promEntrega","Prazo prometido: entrega (min)",""],["promRetirada","Prazo prometido: retirada (min)",""],["novoMax","Alerta de pedido não aceito (min)",""],["esperaMax","Alerta de cozinha cheia (min de espera)",""]];
+function renderAj(){ $("ajForm").innerHTML = AJ_CAMPOS.map(([k, l, h]) => `<label>${l}${h ? ` <small>${h}</small>` : ""}<input type="number" step="any" inputmode="decimal" id="aj-${k}" value="${AJ[k]}"></label>`).join(""); }
+
+/* ---------- eventos ---------- */
+$("tabs").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) go(b.dataset.t); });
+function go(t){ tab = t; document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t)); ["ped","est","dia","aj"].forEach(x => $("t-" + x).hidden = x !== t); if (t === "aj") renderAj(); render(); }
+document.addEventListener("click", e => {
+  const mv = e.target.closest("[data-mv]"); if (mv) { e.stopPropagation(); const p = PED.find(x => String(x.id) === mv.dataset.mv); if (p && NEXT(p)) mover(p, NEXT(p)); return; }
+  const cn = e.target.closest("[data-cancel]"); if (cn) { const p = PED.find(x => String(x.id) === cn.dataset.cancel); if (p && confirm(`Cancelar o pedido #${p.no}?`)) mover(p, "cancelado"); return; }
+  const op = e.target.closest("[data-open]"); if (op) { openOrd(op.dataset.open); return; }
+  const tb = e.target.closest("[data-tab]"); if (tb) { go(tb.dataset.tab); return; }
+  if (e.target.closest("[data-close]") || e.target === $("ov")) $("ov").classList.remove("open");
+  const fx = e.target.closest("[data-fix]"); if (fx) { const it = E(fx.dataset.fix); const v = prompt(`Quanto de ${it.nome} tem agora (${it.un})?`, it.qtd); if (v != null && !isNaN(parseFloat(v.replace(",", ".")))) { it.qtd = parseFloat(v.replace(",", ".")); Store.gravar("estoque", EST).then(render); } }
+});
+addEventListener("keydown", e => { if (e.key === "Escape") $("ov").classList.remove("open"); });
+$("eSave").addEventListener("click", saveEst);
+$("eAdd").addEventListener("click", () => { const nome = prompt("Nome do item (igual ao ingrediente do cardápio):"); if (!nome) return; const un = (prompt("Unidade (kg ou un):", "kg") || "kg").trim(); EST.push({id:slug(nome), nome, un, por: un === "un" ? 1 : .1, qtd:0, min:0}); Store.gravar("estoque", EST).then(render); });
+$("ajSave").addEventListener("click", async () => { AJ_CAMPOS.forEach(([k]) => { const v = parseFloat($("aj-" + k).value.replace(",", ".")); if (!isNaN(v) && v >= 0) AJ[k] = v; }); await Store.gravar("ajustes", AJ); $("ajMsg").textContent = "Salvo."; render(); });
+$("snd").addEventListener("click", () => { som = !som; $("snd").setAttribute("aria-pressed", som); $("snd").textContent = som ? "🔔 Som" : "🔕 Mudo"; if (som) beep(1); });
+let actx;
+function beep(n){ if (!som) return; try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); for (let i = 0; i < n; i++) { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(actx.destination); const t = actx.currentTime + i*.35; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.3, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .25); o.start(t); o.stop(t + .3); } } catch(e) {} }
+
+/* ---------- demonstração ---------- */
+$("demoGen").addEventListener("click", () => {
+  const S = [["Calabresa",["Molho","Muçarela","Calabresa","Tomate","Cebola","Azeitona","Orégano"]],["Portuguesa",["Molho","Presunto","Muçarela","Ovo","Tomate","Cebola","Orégano"]],["Frango c/ catupiry",["Molho","Frango desfiado","Muçarela","Milho","Catupiry","Azeitona","Orégano"]],["Carne de sol c/ banana",["Molho","Carne de sol","Banana da terra","Muçarela","Cebola","Azeitona","Orégano"]],["Muçarela",["Molho","Muçarela","Tomate","Cebola","Azeitona","Orégano"]],["Nordestina",["Molho","Carne de sol","Muçarela","Tomate","Cebola","Azeitona","Orégano"]]];
+  const nomes = ["Ana","Bruno","Carla","Diego","Elaine","Fábio","Gabi","Hugo","Iara"];
+  const sab = k => ({nome:S[k][0], ingredientes:S[k][1], sem:[]});
+  const d = new Date(), p2 = x => String(x).padStart(2, "0"), base = p2(d.getDate()) + p2(d.getMonth()+1);
+  const mk = (ago, st, itens, ent, km, extra = {}) => { const c = new Date(now() - ago*60000); const hist = {}; const fl = ["preparo","forno","pronto","saiu","entregue"]; const idx = fl.indexOf(st); fl.slice(0, idx + 1).forEach((s, i) => { if (!ent && s === "saiu") return; hist[s] = new Date(c.getTime() + (i+1) * Math.min(ago/(idx+2), 12) * 60000).toISOString(); });
+    const total = itens.reduce((s, i) => s + (i.tipo === "pizza" ? 54.99 : 14) * i.q, 0) + (ent ? 7 : 0);
+    return {id:"demo-" + Math.random().toString(36).slice(2, 8), demo:true, no: base + "-" + (1000 + Math.floor(Math.random()*9000)), criado:c.toISOString(), status:st, hist, baixado: st !== "novo", cliente:{nome:nomes[Math.floor(Math.random()*nomes.length)], tel:"(63) 99999-0000"}, entrega:ent, km, taxa: ent ? 7 : 0, endereco: ent ? "Rua Exemplo, 100 · Centro, Gurupi" : "", pagamento:"Pix", total:Math.round(total*100)/100, itens, ...extra}; };
+  const pz = (q, ...ks) => ({tipo:"pizza", q, sabores:ks.map(sab), borda:"Sem borda"});
+  const ex = [
+    mk(95, "entregue", [pz(1,0,1)], true, 3.2), mk(70, "entregue", [pz(2,4), {tipo:"bebida", nome:"Refrigerante 2 L", q:1}], false, 0),
+    mk(48, "saiu", [pz(1,3)], true, 6.5), mk(38, "pronto", [pz(1,2,5)], true, 2.1), mk(27, "forno", [pz(1,1)], false, 0),
+    mk(22, "preparo", [pz(2,0), {tipo:"bebida", nome:"Refrigerante lata", q:2}], true, 4.0), mk(9, "novo", [pz(1,5,3)], true, 7.8, {obs:"Interfone quebrado"}),
+    mk(5, "novo", [pz(1,2)], false, 0), mk(1, "novo", [{...pz(1,4), borda:"Catupiry"}], true, 1.4)
+  ];
+  LS.set("pz-pedidos-demo", [...LS.get("pz-pedidos-demo", []).filter(p => !p.demo), ...ex]);
+  EST.find(e => e.id === "catupiry").qtd = .8; EST.find(e => e.id === "massa").qtd = 12; Store.gravar("estoque", EST);
+  refresh(); go("ped");
+});
+$("demoClr").addEventListener("click", () => { if (!confirm("Apagar os pedidos guardados neste navegador?")) return; LS.set("pz-pedidos-demo", []); EST = EST0.map(x => ({...x})); Store.gravar("estoque", EST); refresh(); });
+}
+</script>
+</body>
+</html>
