@@ -74,9 +74,12 @@ header h1{font-size:28px;color:var(--cream);margin-right:auto}
 .prodl li.warn{border-left-color:var(--warn)}.prodl li.bad{border-left-color:var(--bad)}
 .prodl .n{font:28px "Caveat Brush",cursive;color:var(--cream);width:30px;text-align:center}
 .prodl small{color:var(--soft)}
+@media(max-width:600px){.prodl li{grid-template-columns:auto minmax(0,1fr)}.prodl li button{grid-column:1/-1;width:100%}.prodl .n{width:24px;font-size:24px}
+.ord .top{flex-wrap:wrap}.ord .no{white-space:nowrap}.panel h2 small{display:block;margin-top:4px}}
 .sems{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .sem{display:inline-flex;align-items:center;gap:6px;background:#e5484d;color:#fff;font-weight:800;font-size:15px;letter-spacing:.02em;text-transform:uppercase;border-radius:8px;padding:4px 10px;box-shadow:0 0 0 2px #fff3,0 2px 0 #8e1015}
-.sem small{font-weight:600;text-transform:none;opacity:.9;font-size:12px}
+.sem{flex-wrap:wrap;column-gap:8px;row-gap:0;max-width:100%}.sem b{white-space:nowrap}
+.sem small{font-weight:600;text-transform:none;color:#ffe3e0;font-size:12px}
 .sem.big{font-size:20px;padding:8px 14px}
 .ord.temsem{box-shadow:inset 0 0 0 2px #e5484d}
 .empty{color:var(--soft);text-align:center;padding:20px 8px;font-size:14px}
@@ -442,7 +445,7 @@ function renderAlerts(){
 }
 // ingredientes que o cliente pediu para TIRAR: destaque bem visível para a cozinha
 const semList = p => (p.itens || []).filter(i => i.tipo === "pizza").flatMap(i => i.sabores.flatMap(sb => (sb.sem || []).map(g => ({g, onde: i.sabores.length > 1 ? "½ " + sb.nome : sb.nome}))));
-const semHTML = (p, big) => { const l = semList(p); return l.length ? `<div class="sems">${l.map(x => `<span class="sem${big ? " big" : ""}">🚫 Sem ${esc(x.g)} <small>${esc(x.onde)}</small></span>`).join("")}</div>` : ""; };
+const semHTML = (p, big) => { const l = semList(p); return l.length ? `<div class="sems">${l.map(x => `<span class="sem${big ? " big" : ""}"><b>🚫 Sem ${esc(x.g)}</b><small>${esc(x.onde)}</small></span>`).join("")}</div>` : ""; };
 const itensTxt = p => (p.itens || []).map(i => i.tipo === "pizza" ? `${i.q}× ${i.sabores.map(s => (i.sabores.length > 1 ? "½ " : "") + s.nome + (s.sem?.length ? " ⚠" : "")).join(" + ")}${i.borda && slug(i.borda) !== "sem-borda" ? ` · borda ${i.borda.toLowerCase()}` : ""}` : `${i.q}× ${i.nome}`);
 function card(p, first){
   const n = nivel(p), t = now(), idade = mins(t - new Date(p.criado));
@@ -472,7 +475,7 @@ function renderBoard(){
     ["Pizzas hoje", `${feitas} / ${cap}`, `<div class="bar"><span style="width:${Math.min(100, feitas/cap*100)}%;background:${feitas >= cap ? "var(--bad)" : feitas >= cap*.85 ? "var(--warn)" : "var(--ok)"}"></span></div>`]
   ].map(([a, b, c]) => `<div class="kpi"><small>${a}</small><b>${b}</b><small>${c}</small></div>`).join("");
   const fazer = ord.filter(p => ["novo","preparo","forno"].includes(p.status));
-  $("prod").innerHTML = `<h2>Ordem de produção <small class="note" style="font:14px Inter,sans-serif">o que fazer agora, do mais urgente para o menos</small></h2>` + (fazer.length ? `<ol class="prodl">${fazer.map((p, i) => `<li class="${nivel(p)}" data-open="${esc(p.id)}"><span class="n">${i+1}</span><span><b>#${esc(p.no)}</b> · ${esc(itensTxt(p).join(" · "))}${semHTML(p)}<small>${STATUS[p.status]} · ${p.entrega ? "entrega" : "retirada"} · entregar até ${hhmm(prazo(p))}</small></span><button type="button" class="${p.status === "novo" ? "red" : "green"}" data-mv="${esc(p.id)}">${NEXT_TXT(p)}</button></li>`).join("")}</ol>` : `<p class="note">Nenhuma pizza para fazer agora.</p>`);
+  $("prod").innerHTML = `<h2>Ordem de produção <small class="note" style="font:14px Inter,sans-serif">o que fazer agora, do mais urgente para o menos</small></h2>` + (fazer.length ? `<ol class="prodl">${fazer.map((p, i) => `<li class="${nivel(p)}" data-open="${esc(p.id)}"><span class="n">${i+1}</span><span><b>#${esc(p.no)}</b> · ${esc(itensTxt(p).join(" · "))}${semHTML(p)}<small style="display:block;margin-top:2px">${STATUS[p.status]} · ${p.entrega ? "entrega" : "retirada"} · entregar até ${hhmm(prazo(p))}</small></span><button type="button" class="${p.status === "novo" ? "red" : "green"}" data-mv="${esc(p.id)}">${NEXT_TXT(p)}</button></li>`).join("")}</ol>` : `<p class="note">Nenhuma pizza para fazer agora.</p>`);
   $("board").innerHTML = COLS.map(([st, nome]) => {
     const list = ord.filter(p => st === "pronto" ? ["pronto","saiu"].includes(p.status) : p.status === st);
     return `<div class="colm"><h2>${nome} <span>${list.length}</span></h2>${list.length ? list.map(p => card(p, p.id === firstId)).join("") : `<div class="empty">Nenhum pedido aqui.</div>`}</div>`;
@@ -594,17 +597,17 @@ document.addEventListener("click", e => { if (e.target.closest("[data-lclose]") 
 $("demoGen").addEventListener("click", () => {
   const S = [["Calabresa",["Molho","Muçarela","Calabresa","Tomate","Cebola","Azeitona","Orégano"]],["Portuguesa",["Molho","Presunto","Muçarela","Ovo","Tomate","Cebola","Orégano"]],["Frango c/ catupiry",["Molho","Frango desfiado","Muçarela","Milho","Catupiry","Azeitona","Orégano"]],["Carne de sol c/ banana",["Molho","Carne de sol","Banana da terra","Muçarela","Cebola","Azeitona","Orégano"]],["Muçarela",["Molho","Muçarela","Tomate","Cebola","Azeitona","Orégano"]],["Nordestina",["Molho","Carne de sol","Muçarela","Tomate","Cebola","Azeitona","Orégano"]]];
   const nomes = ["Ana","Bruno","Carla","Diego","Elaine","Fábio","Gabi","Hugo","Iara"];
-  const sab = k => ({nome:S[k][0], ingredientes:S[k][1], sem:[]});
+  const sab = (k, sem = []) => ({nome:S[k][0], ingredientes:S[k][1].filter(g => !sem.includes(g)), sem});
   const d = new Date(), p2 = x => String(x).padStart(2, "0"), base = p2(d.getDate()) + p2(d.getMonth()+1);
   const mk = (ago, st, itens, ent, km, extra = {}) => { const c = new Date(now() - ago*60000); const hist = {}; const fl = ["preparo","forno","pronto","saiu","entregue"]; const idx = fl.indexOf(st); fl.slice(0, idx + 1).forEach((s, i) => { if (!ent && s === "saiu") return; hist[s] = new Date(c.getTime() + (i+1) * Math.min(ago/(idx+2), 12) * 60000).toISOString(); });
     const total = itens.reduce((s, i) => s + (i.tipo === "pizza" ? 54.99 : 14) * i.q, 0) + (ent ? 7 : 0);
     return {id:"demo-" + Math.random().toString(36).slice(2, 8), demo:true, no: base + "-" + (1000 + Math.floor(Math.random()*9000)), criado:c.toISOString(), status:st, hist, baixado: st !== "novo", cliente:{nome:nomes[Math.floor(Math.random()*nomes.length)], tel:"(63) 99999-0000"}, entrega:ent, km, taxa: ent ? 7 : 0, endereco: ent ? "Rua Exemplo, 100 · Centro, Gurupi" : "", pagamento:"Pix", total:Math.round(total*100)/100, itens, ...extra}; };
-  const pz = (q, ...ks) => ({tipo:"pizza", q, sabores:ks.map(sab), borda:"Sem borda"});
+  const pz = (q, ...ks) => ({tipo:"pizza", q, sabores:ks.map(k => sab(k)), borda:"Sem borda"});
   const ex = [
     mk(95, "entregue", [pz(1,0,1)], true, 3.2), mk(70, "entregue", [pz(2,4), {tipo:"bebida", nome:"Refrigerante 2 L", q:1}], false, 0),
     mk(48, "saiu", [pz(1,3)], true, 6.5), mk(38, "pronto", [pz(1,2,5)], true, 2.1), mk(27, "forno", [pz(1,1)], false, 0),
-    mk(22, "preparo", [pz(2,0), {tipo:"bebida", nome:"Refrigerante lata", q:2}], true, 4.0), mk(9, "novo", [pz(1,5,3)], true, 7.8, {obs:"Interfone quebrado"}),
-    mk(5, "novo", [pz(1,2)], false, 0), mk(1, "novo", [{...pz(1,4), borda:"Catupiry"}], true, 1.4)
+    mk(22, "preparo", [{tipo:"pizza", q:2, borda:"Sem borda", sabores:[sab(0, ["Tomate"])]}, {tipo:"bebida", nome:"Refrigerante lata", q:2}], true, 4.0), mk(9, "novo", [{tipo:"pizza", q:1, borda:"Sem borda", sabores:[sab(5, ["Cebola"]), sab(3, ["Azeitona","Cebola"])]}], true, 7.8, {obs:"Interfone quebrado"}),
+    mk(5, "novo", [{tipo:"pizza", q:1, borda:"Sem borda", sabores:[sab(2, ["Milho"])]}], false, 0), mk(1, "novo", [{...pz(1,4), borda:"Catupiry"}], true, 1.4)
   ];
   LS.set("pz-pedidos-demo", [...LS.get("pz-pedidos-demo", []).filter(p => !p.demo), ...ex]);
   EST.find(e => e.id === "catupiry").qtd = .8; EST.find(e => e.id === "massa").qtd = 12; Store.gravar("estoque", EST);
