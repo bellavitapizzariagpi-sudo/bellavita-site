@@ -489,7 +489,7 @@ function openOrd(id){
     <p style="margin:0"><span class="pill ${nivel(p)}">${STATUS[p.status]}</span> · feito às ${hhmm(p.criado)} · entregar até ${hhmm(prazo(p))}</p>
     <dl><dt>Cliente</dt><dd>${esc(p.cliente?.nome)}</dd><dt>WhatsApp</dt><dd>${esc(p.cliente?.tel)}</dd>
       <dt>Recebe</dt><dd>${p.entrega ? `Entrega${p.km ? ` · ${num(p.km,1)} km` : ""}<br>${esc(p.endereco || "")}` : "Retira no balcão"}</dd>
-      <dt>Pagamento</dt><dd>${esc(p.pagamento || "")}${p.troco ? ` · troco p/ ${esc(p.troco)}` : ""}</dd>
+      <dt>Pagamento</dt><dd>${esc(p.pagamento || "")}${p.troco ? ` · troco p/ ${esc(p.troco)}` : ""}${p.pixNome ? `<br><b>Pix em nome de: ${esc(p.pixNome)}</b>` : ""}</dd>
       <dt>Total</dt><dd><b>${brl(p.total)}</b>${p.taxa ? ` (entrega ${brl(p.taxa)})` : ""}</dd>${p.obs ? `<dt>Obs.</dt><dd>${esc(p.obs)}</dd>` : ""}</dl>
     ${semList(p).length ? `<div style="border:2px dashed #e5484d;border-radius:12px;padding:10px 12px;margin:10px 0;background:rgba(229,72,77,.1)"><b style="color:#ff8a7a">ATENÇÃO: NÃO COLOCAR</b>${semHTML(p, true)}</div>` : ""}
     <h3 style="font-size:24px;margin-top:8px">Itens</h3>
@@ -601,7 +601,7 @@ $("demoGen").addEventListener("click", () => {
   const d = new Date(), p2 = x => String(x).padStart(2, "0"), base = p2(d.getDate()) + p2(d.getMonth()+1);
   const mk = (ago, st, itens, ent, km, extra = {}) => { const c = new Date(now() - ago*60000); const hist = {}; const fl = ["preparo","forno","pronto","saiu","entregue"]; const idx = fl.indexOf(st); fl.slice(0, idx + 1).forEach((s, i) => { if (!ent && s === "saiu") return; hist[s] = new Date(c.getTime() + (i+1) * Math.min(ago/(idx+2), 12) * 60000).toISOString(); });
     const total = itens.reduce((s, i) => s + (i.tipo === "pizza" ? 54.99 : 14) * i.q, 0) + (ent ? 7 : 0);
-    return {id:"demo-" + Math.random().toString(36).slice(2, 8), demo:true, no: base + "-" + (1000 + Math.floor(Math.random()*9000)), criado:c.toISOString(), status:st, hist, baixado: st !== "novo", cliente:{nome:nomes[Math.floor(Math.random()*nomes.length)], tel:"(63) 99999-0000"}, entrega:ent, km, taxa: ent ? 7 : 0, endereco: ent ? "Rua Exemplo, 100 · Centro, Gurupi" : "", pagamento:"Pix", total:Math.round(total*100)/100, itens, ...extra}; };
+    return {id:"demo-" + Math.random().toString(36).slice(2, 8), demo:true, no: base + "-" + (1000 + Math.floor(Math.random()*9000)), criado:c.toISOString(), status:st, hist, baixado: st !== "novo", ...(N => ({cliente:{nome:N, tel:"(63) 99999-0000"}, pixNome: N + " Pereira da Silva"}))(nomes[Math.floor(Math.random()*nomes.length)]), entrega:ent, km, taxa: ent ? 7 : 0, endereco: ent ? "Rua Exemplo, 100 · Centro, Gurupi" : "", pagamento:"Pix", total:Math.round(total*100)/100, itens, ...extra}; };
   const pz = (q, ...ks) => ({tipo:"pizza", q, sabores:ks.map(k => sab(k)), borda:"Sem borda"});
   const ex = [
     mk(95, "entregue", [pz(1,0,1)], true, 3.2), mk(70, "entregue", [pz(2,4), {tipo:"bebida", nome:"Refrigerante 2 L", q:1}], false, 0),

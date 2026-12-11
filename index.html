@@ -168,6 +168,15 @@ footer .logo{font:32px "Caveat Brush",cursive;color:var(--cheese)}
 .chk input{width:18px;height:18px;margin:0;accent-color:var(--red)}
 .chk.off{text-decoration:line-through;color:var(--soft)}
 .hint{color:var(--soft);font-size:14px;margin:6px 0 0}
+.pixbox{display:grid;gap:10px;background:#170c07;border:1px solid var(--line);border-left:4px solid #32bcad;border-radius:12px;padding:14px;margin:0 0 14px}
+.pixbox .pill{justify-self:start}
+.pixk{display:grid;gap:8px}
+.pixk .k{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:#0f0704;border-radius:10px;padding:10px 12px}
+.pixk .k span{color:var(--soft);font-size:13px;flex-basis:100%}
+.pixk .k code{font:600 16px/1.3 Inter,sans-serif;color:var(--ink);word-break:break-all;flex:1 1 180px}
+.pixk .k.cc code{font:12px/1.35 ui-monospace,monospace;color:var(--soft);max-height:3.9em;overflow:hidden}
+.pixk .k button{flex:0 0 auto}
+.pixk p{margin:0;color:var(--soft);font-size:14px}
 .err{color:#ff8a7a;font-weight:600;margin:8px 0 0}
 .cl{list-style:none;padding:0;margin:0}
 .cl li{border-bottom:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}
@@ -267,6 +276,7 @@ footer .logo{font:32px "Caveat Brush",cursive;color:var(--cheese)}
       <p class="kick" style="color:var(--cheese);font-weight:600;margin:0">Quase lá</p>
       <h3 style="font-size:34px;margin:4px 0 8px">Pedido nº <span id="dNo"></span></h3>
       <p style="margin:0 0 14px;color:var(--soft)">Abrimos o WhatsApp com o pedido completo. <b style="color:var(--ink)">Toque em enviar lá</b> para a pizzaria receber. A confirmação chega no número <b style="color:var(--ink)" id="dTel"></b>, e a conversa fica salva no seu WhatsApp com todas as informações.</p>
+      <div class="pixbox" id="dPix" hidden><b style="font-size:17px">Pague com Pix</b><div class="pixk" id="pixK2"></div></div>
       <pre id="dTxt" style="white-space:pre-wrap;font:14px/1.5 Inter,sans-serif;background:#170c07;border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 14px;color:var(--soft)"></pre>
       <div class="row"><a class="btn wa" id="dAgain" href="#" target="_blank" rel="noopener">Abrir o WhatsApp de novo</a><button class="pill" type="button" id="dCopy">Copiar resumo</button><button class="pill" type="button" id="dNew">Fazer novo pedido</button></div>
     </div>
@@ -287,6 +297,11 @@ footer .logo{font:32px "Caveat Brush",cursive;color:var(--cheese)}
           <p class="hint" id="gMsg" aria-live="polite">A taxa é calculada pela distância de carro até a pizzaria.</p>
         </div>
         <label>Pagamento<select id="fPag"><option>Pix</option><option>Cartão na entrega</option><option>Dinheiro</option></select></label>
+        <div id="fPixL" class="pixbox" hidden>
+          <label>Nome de quem vai fazer o Pix<input id="fPixNome" autocomplete="off" placeholder="Nome completo, como está no banco"><small style="font-weight:400;color:var(--soft)">Assim a pizzaria encontra o seu pagamento no extrato.</small></label>
+          <button class="pill" type="button" id="fPixEu">É o mesmo nome do pedido</button>
+          <div class="pixk" id="pixK1"></div>
+        </div>
         <label id="fTrocoL" hidden>Troco para quanto?<input id="fTroco" inputmode="decimal" placeholder="Ex.: 100"></label>
         <label>Observação do pedido<input id="fObs" placeholder="Ex.: interfone quebrado"></label>
         <div class="sumrow"><span>Subtotal</span><span id="sSub"></span></div>
@@ -306,6 +321,9 @@ const CONFIG = {
   frase: "Pizzas tradicionais e especiais, inteiras ou meio a meio, com borda recheada. Monte a sua e peça pelo WhatsApp.",
   whatsapp: "5563993036905",            // DDI + DDD + número, só dígitos
   telefoneTexto: "(63) 99303-6905",
+  // PIX: uma chave fixa da pizzaria, a mesma para todos os clientes.
+  // Celular como chave: "+55" + DDD + número (ex.: "+5563993036905"). CPF/CNPJ: só dígitos. Ou e-mail, ou chave aleatória.
+  pix: { chave: "", tipoTexto: "", recebedor: "Bella Vita Pizzaria", cidade: "Gurupi" },
   endereco: "Avenida Goiás, 417 · Setor Aeroporto · Gurupi, TO · CEP 77440-770",
   instagram: "@bellavita.exemplo",
   entrega: "Entrega no bairro e retirada",
@@ -485,6 +503,9 @@ function renderCart(){
   $("sSub").textContent = brl(sub); $("sTaxa").textContent = geo.st === "ok" ? `${brl(taxa)} · ${kmTxt(geo.km)}` : geo.st === "out" ? `fora da área (${kmTxt(geo.km)}), a combinar` : "a calcular"; $("sTaxaRow").hidden = !ent;
   $("cTot").textContent = cart.length ? "Total " + brl(tot) + (ent && geo.st !== "ok" ? " + entrega" : "") : "";
   $("fEndL").hidden = !ent; $("fTrocoL").hidden = $("fPag").value !== "Dinheiro";
+  const isPix = $("fPag").value === "Pix"; $("fPixL").hidden = !isPix;
+  pixFinal = !ent || geo.st === "ok"; pixTot = tot;
+  if (isPix) $("pixK1").innerHTML = pixHTML(pixTot, pixFinal);
   let m = `Olá, ${CONFIG.nome}! Pedido feito pelo site.\n*Pedido nº ${orderNo()}*\n\n`;
   cart.forEach((i, k) => {
     if (i.k === "beb") m += `${k+1}) ${i.q}× ${CONFIG.bebidas.find(b => b.id === i.id).nome} · ${brl(unit(i)*i.q)}\n`;
@@ -493,6 +514,7 @@ function renderCart(){
   m += `\nSubtotal: ${brl(sub)}\n` + (ent ? (geo.st === "ok" ? `Entrega (${kmTxt(geo.km)} pelas ruas): ${brl(taxa)}\n` : `Entrega: a combinar${geo.st === "out" ? ` (${kmTxt(geo.km)}, fora da área)` : ""}\n`) : "") + `*Total: ${brl(tot)}*\n\n`;
   m += `Nome: ${$("fNome").value.trim()}\nWhatsApp: ${$("fTel").value.trim()}\n` + (ent ? deliveryTxt() : `Vou retirar no balcão\n`);
   m += `Pagamento: ${$("fPag").value}` + ($("fPag").value === "Dinheiro" && $("fTroco").value.trim() ? ` (troco para R$ ${$("fTroco").value.trim()})` : "") + "\n";
+  if (isPix) m += `*Pix sai em nome de: ${$("fPixNome").value.trim()}*\n` + (CONFIG.pix.chave ? `Chave Pix da pizzaria: ${CONFIG.pix.chave}\n` : "");
   if ($("fObs").value.trim()) m += `Obs.: ${$("fObs").value.trim()}\n`;
   m += `\nPor favor, confirmem o pedido nº ${orderNo()} por este WhatsApp.`;
   lastMsg = m;
@@ -598,8 +620,8 @@ $("fTel").addEventListener("input", () => {
   let d = telDigits(); if (d.length > 11 && d.startsWith("55")) d = d.slice(2); d = d.slice(0, 11);
   $("fTel").value = d.length > 6 ? `(${d.slice(0,2)}) ${d.slice(2, d.length-4)}-${d.slice(-4)}` : d.length > 2 ? `(${d.slice(0,2)}) ${d.slice(2)}` : d;
 });
-try { const c = JSON.parse(localStorage.getItem("pz-cliente-v1")) || {}; ["fNome","fTel","fEnd","fCep","fNum","fRua"].forEach(id => { if (c[id]) $(id).value = c[id]; }); if (c.cid) cid = c.cid; } catch(e) {}
-const saveCli = () => { try { localStorage.setItem("pz-cliente-v1", JSON.stringify({fNome:$("fNome").value, fTel:$("fTel").value, fEnd:$("fEnd").value, fCep:$("fCep").value, fNum:$("fNum").value, fRua:$("fRua").value, cid})); } catch(e) {} };
+try { const c = JSON.parse(localStorage.getItem("pz-cliente-v1")) || {}; ["fNome","fTel","fEnd","fCep","fNum","fRua","fPixNome"].forEach(id => { if (c[id]) $(id).value = c[id]; }); if (c.cid) cid = c.cid; } catch(e) {}
+const saveCli = () => { try { localStorage.setItem("pz-cliente-v1", JSON.stringify({fNome:$("fNome").value, fTel:$("fTel").value, fEnd:$("fEnd").value, fCep:$("fCep").value, fNum:$("fNum").value, fRua:$("fRua").value, fPixNome:$("fPixNome").value, cid})); } catch(e) {} };
 function showDone(on){
   $("cDone").hidden = !on; $("cList").hidden = on; $("cForm").hidden = on || !cart.length;
   $("cSend").hidden = on || !cart.length; $("cTot").hidden = on;
@@ -608,8 +630,15 @@ function showDone(on){
 }
 $("dCopy").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("dTxt").textContent); $("dCopy").textContent = "Copiado"; } catch(e) { $("dCopy").textContent = "Não deu para copiar"; } setTimeout(() => $("dCopy").textContent = "Copiar resumo", 2000); });
 $("dNew").addEventListener("click", () => { cart = []; ordNo = ""; save(); showDone(false); renderCart(); closeOv("cOv"); });
-["fNome","fTel","fEnd","fTroco","fObs"].forEach(id => $(id).addEventListener("input", () => { $("cErr").hidden = true; renderCart(); }));
+["fNome","fTel","fEnd","fTroco","fObs","fPixNome"].forEach(id => $(id).addEventListener("input", () => { $("cErr").hidden = true; renderCart(); }));
 $("fPag").addEventListener("change", renderCart);
+$("fPixEu").addEventListener("click", () => { $("fPixNome").value = $("fNome").value.trim(); $("cErr").hidden = true; renderCart(); if (!$("fPixNome").value) $("fNome").focus(); });
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button[data-copy]"); if (!b) return;
+  const t = b.dataset.copy === "chave" ? CONFIG.pix.chave : pixCode(pixFinal ? pixTot : 0), old = b.textContent;
+  try { await navigator.clipboard.writeText(t); b.textContent = "Copiado!"; } catch(err) { b.textContent = "Não deu, copie à mão"; }
+  setTimeout(() => b.textContent = old, 2000);
+});
 $("fEnt").addEventListener("click", () => { $("fEnt").setAttribute("aria-pressed","true"); $("fRet").setAttribute("aria-pressed","false"); renderCart(); });
 $("fRet").addEventListener("click", () => { $("fRet").setAttribute("aria-pressed","true"); $("fEnt").setAttribute("aria-pressed","false"); renderCart(); });
 $("cSend").addEventListener("click", e => {
@@ -617,13 +646,36 @@ $("cSend").addEventListener("click", e => {
   if (!$("fNome").value.trim()) miss.push("seu nome");
   const t = telDigits();
   if (t.length < 10 || t.length > 11) miss.push("seu WhatsApp com DDD");
+  if ($("fPag").value === "Pix" && !$("fPixNome").value.trim()) miss.push("o nome de quem vai fazer o Pix");
   if (ent && !(geo.st === "ok" || geo.st === "out" || geo.gps) && !($("fRua").value.trim() && $("fNum").value.trim())) miss.push("rua e número (ou use sua localização)");
   if (miss.length) { e.preventDefault(); $("cErr").textContent = "Falta preencher " + miss.join(", ") + "."; $("cErr").hidden = false; return; }
   saveCli(); registrar(ent);
   $("dNo").textContent = orderNo(); $("dTel").textContent = $("fTel").value; $("dTxt").textContent = lastMsg.replace(/\*/g, "");
   $("dAgain").href = $("cSend").href;
+  $("dPix").hidden = $("fPag").value !== "Pix"; if (!$("dPix").hidden) $("pixK2").innerHTML = pixHTML(pixTot, pixFinal);
   setTimeout(() => showDone(true), 50);
 });
+
+/* ---------- Pix: chave fixa + "copia e cola" com o valor ---------- */
+let pixTot = 0, pixFinal = false;
+const pixTxt = (t, n) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9 ]/g, "").toUpperCase().slice(0, n);
+function pixCode(valor){
+  const P = CONFIG.pix, f = (id, v) => id + String(v.length).padStart(2, "0") + v;
+  const txid = (orderNo() || "").replace(/[^0-9A-Za-z]/g, "") || "***";
+  let s = f("00", "01") + f("26", f("00", "br.gov.bcb.pix") + f("01", P.chave.trim())) + f("52", "0000") + f("53", "986")
+    + (valor > 0 ? f("54", valor.toFixed(2)) : "") + f("58", "BR") + f("59", pixTxt(P.recebedor || CONFIG.nome, 25)) + f("60", pixTxt(P.cidade || "", 15))
+    + f("62", f("05", txid.slice(0, 25))) + "6304";
+  let c = 0xFFFF;
+  for (const ch of s) { c ^= ch.charCodeAt(0) << 8; for (let i = 0; i < 8; i++) c = c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1; c &= 0xFFFF; }
+  return s + c.toString(16).toUpperCase().padStart(4, "0");
+}
+function pixHTML(tot, final){
+  const P = CONFIG.pix;
+  if (!P.chave) return `<p>A chave Pix da pizzaria aparece aqui. Se preferir, ela também é enviada pelo WhatsApp na confirmação.</p>`;
+  return `<div class="k"><span>Chave Pix${P.tipoTexto ? " (" + esc(P.tipoTexto) + ")" : ""} · ${esc(P.recebedor || CONFIG.nome)}</span><code>${esc(P.chave)}</code><button class="pill" type="button" data-copy="chave">Copiar chave</button></div>
+    <div class="k cc"><span>Pix copia e cola ${final ? "já com o valor de " + brl(tot) : "(o valor você digita no banco)"}</span><code>${esc(pixCode(final ? tot : 0))}</code><button class="pill" type="button" data-copy="cc">Copiar código</button></div>
+    <p>${final ? "Valor a pagar: <b style=\"color:var(--ink)\">" + brl(tot) + "</b>." : "O valor final sai depois de calcular a entrega."} Pague no app do seu banco e mande o comprovante no WhatsApp.</p>`;
+}
 
 /* ---------- grava o pedido para o painel da pizzaria ---------- */
 function registrar(ent){
@@ -633,7 +685,7 @@ function registrar(ent){
     cliente: {nome: $("fNome").value.trim(), tel: $("fTel").value.trim()}, entrega: ent,
     endereco: ent ? [rua + (nm ? ", " + nm : ""), comp].filter(Boolean).join(" · ") : "", km: ent && geo.km ? +geo.km.toFixed(1) : null,
     lat: ent && geo.lat ? geo.lat : null, lon: ent && geo.lon ? geo.lon : null, taxa, subtotal: sub, total: r2(sub + taxa),
-    pagamento: $("fPag").value, troco: $("fPag").value === "Dinheiro" ? $("fTroco").value.trim() : "", obs: $("fObs").value.trim(),
+    pagamento: $("fPag").value, troco: $("fPag").value === "Dinheiro" ? $("fTroco").value.trim() : "", pixNome: $("fPag").value === "Pix" ? $("fPixNome").value.trim() : "", obs: $("fObs").value.trim(),
     itens: cart.map(i => i.k === "beb" ? {tipo: "bebida", nome: CONFIG.bebidas.find(b => b.id === i.id).nome, q: i.q, preco: unit(i)}
       : {tipo: "pizza", q: i.q, preco: unit(i), borda: i.borda || "", obs: i.obs || "", sabores: i.sab.map(x => { const f = FL(x.id); return {nome: f.nome, sem: x.sem || [], add: x.add || [], ingredientes: f.ingredientes.filter(g => !(x.sem || []).includes(g)).concat(x.add || [])}; })})};
   const SB = CONFIG.supabase || {};
