@@ -289,6 +289,8 @@ async function start(){
   $("modeTxt").textContent = online ? "Conectado ao banco" : "Demonstração";
   $("demoBox").hidden = online;
   try { AJ = {...AJ0, ...(await Store.ler("ajustes", {}))}; const e = await Store.ler("estoque", null); if (e && e.length) EST = e; } catch(err) {}
+  // demonstração: se ainda não há pedidos (ou o link tem ?exemplos), já abre com exemplos
+  if (!online && (!LS.get("pz-pedidos-demo", []).length || /[?&]exemplos/.test(location.search))) { $("demoGen").click(); history.replaceState(null, "", location.pathname); }
   await refresh();
   setInterval(refresh, online ? 10000 : 4000);
   setInterval(render, 15000);
