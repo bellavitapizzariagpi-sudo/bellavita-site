@@ -671,7 +671,7 @@ function pixCode(valor){
 }
 function pixHTML(tot, final){
   const P = CONFIG.pix;
-  if (!P.chave) return `<p>A chave Pix da pizzaria aparece aqui. Se preferir, ela também é enviada pelo WhatsApp na confirmação.</p>`;
+  if (!P.chave) return `<p>A pizzaria manda a chave Pix pelo WhatsApp quando confirmar o pedido.</p>`;
   return `<div class="k"><span>Chave Pix${P.tipoTexto ? " (" + esc(P.tipoTexto) + ")" : ""} · ${esc(P.recebedor || CONFIG.nome)}</span><code>${esc(P.chave)}</code><button class="pill" type="button" data-copy="chave">Copiar chave</button></div>
     <div class="k cc"><span>Pix copia e cola ${final ? "já com o valor de " + brl(tot) : "(o valor você digita no banco)"}</span><code>${esc(pixCode(final ? tot : 0))}</code><button class="pill" type="button" data-copy="cc">Copiar código</button></div>
     <p>${final ? "Valor a pagar: <b style=\"color:var(--ink)\">" + brl(tot) + "</b>." : "O valor final sai depois de calcular a entrega."} Pague no app do seu banco e mande o comprovante no WhatsApp.</p>`;
