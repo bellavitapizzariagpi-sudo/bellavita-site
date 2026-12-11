@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bella Vita Pizzaria</title>
+<meta name="claude:search" content="Site de uma pizzaria com fundo escuro e fotos em parallax atrás da página inteira, onde a pizza vai sendo montada conforme a página rola. Tem cardápio de pizzas salgadas, doces e bebidas, e um carrinho em que o cliente monta pizzas de um, dois ou três sabores, tira ou adiciona ingredientes e envia o pedido pelo WhatsApp. Parecido com um site de delivery ou restaurante.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#120d0b;--ink:#f4ece6;--soft:#bfaea4;--red:#d9402a;--deep:#8f1f12;--cheese:#f2b84b;--card:#1d1613;--line:#352821;--panel:rgba(16,11,9,.9);--wa:#1f9d55;--shade:rgba(8,5,4,.7)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:72px;background:var(--bg)}
+body{margin:0;background:transparent;color:var(--ink);font:16px/1.6 "Inter",system-ui,sans-serif;overflow-x:clip}
+body.lock{overflow:hidden}
+h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+a{color:inherit}
+img,svg{max-width:100%}
+.band{padding-block:clamp(40px,6vw,88px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button,.btn{font:inherit;font-weight:600;border:0;border-radius:999px;min-height:44px;padding:10px 20px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;justify-content:center;color:inherit;background:none}
+button:disabled{opacity:.35;cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--cheese);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#0f0a08;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+.wa{background:var(--wa);color:#fff}
+.red{background:var(--red);color:#fff}
+.ghost{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7);color:#fff}
+.pill{background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-weight:500}
+.pill[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none;font-weight:600}
+.count{background:var(--cheese);color:#1a120e;border-radius:999px;padding:0 8px;font-size:13px;line-height:22px;font-weight:700}
+
+/* fundo fixo em camadas */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.bgBase{position:absolute;inset:0;background:
+  radial-gradient(60% 50% at 72% 58%,rgba(255,140,50,.22),transparent 70%),
+  radial-gradient(40% 35% at 80% 75%,rgba(255,90,30,.18),transparent 70%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .38 0 0 0 0 .3 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+  linear-gradient(160deg,#1d1411,#0f0a08 60%,#170e0a)}
+.frames,.frames img{position:absolute;inset:0;width:100%;height:100%}
+.frames{inset:-6% 0;height:112%;will-change:transform}
+.frames img{object-fit:cover;object-position:center;opacity:0}
+@media(max-width:760px){.frames{inset:0;height:100%}.frames img{inset:auto;max-width:none;width:235vw;height:auto;left:calc(50vw - 1.43 * 100vw);top:50%;translate:0 -52%;object-fit:fill;-webkit-mask-image:linear-gradient(180deg,transparent,#000 16%,#000 84%,transparent);mask-image:linear-gradient(180deg,transparent,#000 16%,#000 84%,transparent)}.col{background:rgba(14,10,8,.76)}.front{opacity:.3}}
+.front{position:absolute;left:0;top:0;width:100%;height:170%;object-fit:cover;mix-blend-mode:screen;opacity:.55;will-change:transform}
+.veil{position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,8,6,.62),rgba(12,8,6,.12) 55%,transparent)}
+@media(max-width:760px){.veil{background:linear-gradient(180deg,rgba(12,8,6,.7),rgba(12,8,6,.2) 55%,rgba(12,8,6,.1))}}
+
+/* nav */
+nav{position:sticky;top:0;z-index:20;background:rgba(14,10,8,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.08)}
+nav .wrap{display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px);max-width:none}
+nav .logo{font:26px "DM Serif Display",Georgia,serif;text-decoration:none;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:420px){nav .logo{font-size:21px}nav .wrap{gap:10px}}
+nav .links{display:flex;gap:22px}
+nav .links a{text-decoration:none;color:var(--soft)}
+nav .links a:hover{color:var(--ink)}
+nav .cartBtn{background:var(--red);color:#fff}
+@media(max-width:720px){nav .links{display:none}}
+
+/* abertura (sem prender a rolagem) */
+.hero{min-height:calc(88vh - 60px);display:flex;align-items:flex-end;padding-bottom:clamp(40px,8vh,96px)}
+.hero .wrap{width:100%}
+.hero .txt{max-width:560px}
+.hero .kick{color:var(--cheese);font-weight:600;margin:0 0 12px}
+.hero h1{font-size:clamp(44px,7vw,84px)}
+.hero p.lead{font-size:18px;color:#e8dcd4;max-width:38ch;margin:18px 0 26px}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:26px}
+.hero .facts{display:flex;flex-wrap:wrap;gap:8px 24px;color:#e8dcd4}
+.hero .facts span{display:flex;align-items:center;gap:8px}
+.hero .facts i{width:8px;height:8px;border-radius:50%;background:var(--cheese)}
+.hero .txt{text-shadow:0 2px 14px rgba(0,0,0,.55)}
+@media(max-width:760px){.hero{background:linear-gradient(180deg,transparent 0,rgba(12,8,6,.35) 30%,rgba(12,8,6,.72) 80%,rgba(12,8,6,.3) 100%)}.hero p.lead{color:#fff}}
+
+/* cardápio */
+.menu{background:transparent}
+.col{max-width:640px;background:rgba(14,10,8,.84);border:1px solid rgba(255,255,255,.08);border-radius:22px;padding:clamp(18px,3vw,32px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.menu h2{font-size:clamp(36px,4.6vw,54px)}
+.menu .head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;margin-bottom:22px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.builderCta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;border:1px solid var(--line);background:linear-gradient(90deg,rgba(217,64,42,.22),rgba(217,64,42,.05));border-radius:18px;padding:18px 22px;margin-bottom:20px}
+.builderCta h3{font-size:28px}
+.builderCta p{margin:2px 0 0;color:var(--soft)}
+.builderCta button{background:var(--red);color:#fff}
+.grid{display:flex;flex-direction:column}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .info2{display:flex;flex-direction:column;gap:4px}
+.item .side{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+@media(max-width:480px){.item{grid-template-columns:1fr}.item .side{flex-direction:row;justify-content:space-between;align-items:center}}
+.item .pic{grid-column:1/-1;aspect-ratio:2;border-radius:10px;overflow:hidden;margin-bottom:6px}
+.item .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.item .top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.item h3{font-size:23px}
+.item .price{font-weight:600;white-space:nowrap;color:var(--cheese)}
+.item .price small{font-weight:400;color:var(--soft)}
+.item p{margin:0;color:var(--soft);font-size:15px}
+.tag{vertical-align:middle;font-family:"Inter",sans-serif;font-weight:600;border:1px solid var(--cheese);color:var(--cheese);font-size:13px;border-radius:999px;padding:1px 10px}
+.item .act{display:flex;gap:8px}
+.item .act button{min-height:40px;padding:8px 16px}
+.stepper{display:inline-flex;align-items:center;gap:4px;background:#0f0a08;border:1px solid var(--line);border-radius:999px;padding:3px}
+.stepper button{min-height:38px;width:38px;padding:0;background:var(--card)}
+.stepper b{min-width:28px;text-align:center}
+.sample{font-size:14px;color:var(--soft);margin-top:16px}
+
+/* janela para o fundo */
+.gap{height:clamp(160px,38vh,420px)}
+
+/* como pedir */
+.how{background:rgba(120,24,14,.78)}
+.how h2{font-size:clamp(32px,4vw,46px);margin-bottom:26px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:28px;list-style:none;padding:0;margin:0;counter-reset:s}
+.steps li{counter-increment:s;color:#f6e3dc}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1.5px solid var(--cheese);color:var(--cheese);font:24px "DM Serif Display",serif;margin-bottom:12px}
+.steps b{display:block;font-size:20px;color:#fff;font-weight:600}
+
+/* info */
+.info{background:rgba(14,10,8,.78)}
+.info .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:40px}
+.info h2{font-size:34px;margin-bottom:14px}
+.hours{list-style:none;padding:0;margin:0}
+.hours li{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:9px 0;color:var(--soft)}
+.hours li.today{color:var(--ink);font-weight:600}
+.info address{font-style:normal;font-size:18px}
+footer{background:#0b0706;color:var(--soft)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
+footer .logo{font:28px "DM Serif Display",serif;color:var(--ink)}
+
+/* carrinho flutuante */
+.fab{position:fixed;right:16px;bottom:16px;z-index:15;box-shadow:0 10px 30px rgba(0,0,0,.45);display:none}
+.fab.show{display:inline-flex}
+
+/* janelas */
+.ov{position:fixed;inset:0;z-index:30;background:var(--shade);display:none}
+.ov.open{display:flex}
+.sheet{background:#17110e;color:var(--ink);display:flex;flex-direction:column;max-height:100%;width:100%;border:1px solid var(--line)}
+.sheet header{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.sheet header h2{font-size:30px;margin-right:auto}
+.sheet header button{width:44px;padding:0;font-size:26px;line-height:1}
+.sheet .body{overflow:auto;padding:18px;flex:1}
+.sheet .foot{padding:12px 18px;border-top:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sheet .foot .tot{margin-right:auto;font-size:22px;font-weight:700}
+#bOv{align-items:center;justify-content:center;padding:16px}
+#bOv .sheet{max-width:880px;border-radius:20px}
+#cOv{justify-content:flex-end}
+#cOv .sheet{max-width:460px;height:100%}
+@media(max-width:600px){#bOv{padding:0}#bOv .sheet{border-radius:0;height:100%}}
+.lbl{font-weight:600;margin:18px 0 8px;display:block}
+.lbl:first-child{margin-top:0}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.pill small{font-weight:400;opacity:.75}
+.bgrid{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:20px;align-items:start;margin-top:18px}
+@media(max-width:600px){.bgrid{grid-template-columns:1fr}.bpiz{max-width:200px;margin:0 auto}}
+.bpiz svg{width:100%;height:auto;display:block}
+.bpiz path,.bpiz circle.s{cursor:pointer}
+.slots{display:flex;flex-direction:column;gap:8px}
+.slot{justify-content:flex-start;text-align:left;border-radius:12px;padding:10px 14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-weight:600}
+.slot[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--red)}
+.slot .dot{width:16px;height:16px;border-radius:50%;flex:none;border:1.5px dashed var(--soft)}
+.slot span{flex:1}
+.slot small{display:block;font-weight:400;color:var(--soft)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.flist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:8px}
+.flist button{justify-content:space-between;border-radius:10px;background:#0f0a08;box-shadow:inset 0 0 0 1px var(--line);text-align:left;font-weight:500}
+.flist button small{color:var(--cheese)}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.chk{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 12px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;user-select:none}
+.chk input{width:18px;height:18px;margin:0;accent-color:var(--red)}
+.chk.off{text-decoration:line-through;color:var(--soft)}
+.hint{color:var(--soft);font-size:14px;margin:6px 0 0}
+.err{color:#ff8a7a;font-weight:600;margin:8px 0 0}
+.cl{list-style:none;padding:0;margin:0}
+.cl li{border-bottom:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}
+.cl h3{font:600 17px "Inter",sans-serif}
+.cl ul{margin:4px 0 0;padding-left:18px;color:var(--soft);font-size:15px}
+.cl .p{font-weight:600;text-align:right}
+.cl .ops{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cl .ops button.link{min-height:38px;padding:6px 12px;box-shadow:inset 0 0 0 1px var(--line);font-weight:500}
+.empty{text-align:center;color:var(--soft);padding:30px 0}
+.form{display:grid;gap:10px;margin-top:18px}
+.form label{display:grid;gap:4px;font-weight:600}
+.geo{display:grid;gap:10px}
+.row2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px}
+.row2 label{display:grid;gap:4px;font-weight:600}
+.sumrow{display:flex;justify-content:space-between;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a class="logo" href="#inicio" data-f="nome">Bella Vita Pizzaria</a>
+  <div class="links"><a href="#cardapio">Cardápio</a><a href="#como">Como pedir</a><a href="#onde">Horário e endereço</a></div>
+  <button class="cartBtn" id="navCart" type="button">Carrinho <span class="count" id="navCount">0</span></button>
+</div></nav>
+
+<div class="bg" aria-hidden="true">
+  <div class="bgBase"></div>
+  <div class="frames" id="frames"></div>
+  <img class="front" id="front" alt="" hidden>
+  <div class="veil"></div>
+</div>
+
+<header class="hero band" id="inicio"><div class="wrap"><div class="txt">
+  <p class="kick" data-f="slogan"></p>
+  <h1 data-f="nome">Bella Vita Pizzaria</h1>
+  <p class="lead" data-f="frase">Massa de fermentação lenta, molho da casa e forno a lenha.</p>
+  <div class="cta">
+    <button class="red" type="button" id="heroBuild">Montar minha pizza</button>
+    <a class="btn ghost" href="#cardapio">Ver cardápio</a>
+  </div>
+  <div class="facts"><span><i></i><b id="todayTxt">Aberto hoje</b></span><span><i></i><span data-f="entrega"></span></span></div>
+</div></div></header>
+<main>
+<section class="menu band" id="cardapio"><div class="wrap"><div class="col">
+  <div class="head">
+    <h2>Cardápio</h2>
+    <div class="tabs" id="tabs"></div>
+  </div>
+  <div class="builderCta" id="bCta">
+    <div><h3>Meio a meio ou três sabores?</h3><p id="bCtaTxt">Monte do seu jeito e personalize cada sabor.</p></div>
+    <button type="button" id="ctaBuild">Montar pizza</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p class="sample">Cardápio, preços e contatos de exemplo: troque pelos da sua pizzaria.</p>
+</div></div></section>
+
+<div class="gap"></div>
+
+<section class="how band" id="como"><div class="wrap">
+  <h2>Como pedir</h2>
+  <ol class="steps">
+    <li><b>Monte sua pizza</b>Um, dois ou três sabores. Tire ou adicione ingredientes em cada um.</li>
+    <li><b>Junte bebidas e doces</b>Tudo vai para o carrinho, onde dá para editar ou tirar itens.</li>
+    <li><b>Envie pelo WhatsApp</b>A mensagem vai pronta com o pedido, o endereço e o pagamento.</li>
+  </ol>
+</div></section>
+
+<section class="info band" id="onde"><div class="wrap">
+  <div><h2>Horário</h2><ul class="hours" id="hours"></ul></div>
+  <div>
+    <h2>Onde estamos</h2>
+    <address id="addr"></address>
+    <p>WhatsApp: <b id="phoneTxt"></b></p>
+    <p id="instaRow">Instagram: <a id="insta" href="#"></a></p>
+  </div>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">
+  <span class="logo" data-f="nome">Bella Vita Pizzaria</span>
+  <span>Pedidos pelo WhatsApp. Este site não guarda seus dados.</span>
+</div></footer>
+
+<button class="fab wa" id="fab" type="button">Carrinho <span class="count" id="fabCount">0</span> <span id="fabTot"></span></button>
+
+<div class="ov" id="bOv"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bTitle">
+  <header><h2 id="bTitle">Monte sua pizza</h2><button type="button" data-close aria-label="Fechar">×</button></header>
+  <div class="body" id="bBody"></div>
+  <div class="foot"><span class="tot" id="bTot"></span><button class="red" type="button" id="bSave">Adicionar ao carrinho</button></div>
+</div></div>
+
+<div class="ov" id="cOv"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cTitle">
+  <header><h2 id="cTitle">Seu pedido</h2><button type="button" data-close aria-label="Fechar">×</button></header>
+  <div class="body">
+    <div id="cDone" hidden>
+      <p class="kick" style="color:var(--cheese);font-weight:600;margin:0">Quase lá</p>
+      <h3 style="font-size:34px;margin:4px 0 8px">Pedido nº <span id="dNo"></span></h3>
+      <p style="margin:0 0 14px;color:var(--soft)">Abrimos o WhatsApp com o pedido completo. <b style="color:var(--ink)">Toque em enviar lá</b> para a pizzaria receber. A confirmação chega no número <b style="color:var(--ink)" id="dTel"></b>, e a conversa fica salva no seu WhatsApp com todas as informações.</p>
+      <pre id="dTxt" style="white-space:pre-wrap;font:14px/1.5 Inter,sans-serif;background:#0f0a08;border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 14px;color:var(--soft)"></pre>
+      <div class="row"><a class="btn wa" id="dAgain" href="#" target="_blank" rel="noopener">Abrir o WhatsApp de novo</a><button class="pill" type="button" id="dCopy">Copiar resumo</button><button class="pill" type="button" id="dNew">Fazer novo pedido</button></div>
+    </div>
+    <ul class="cl" id="cList"></ul>
+    <div id="cForm">
+      <div class="form">
+        <label>Seu nome<input id="fNome" autocomplete="name"></label>
+        <label>Seu WhatsApp<input id="fTel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(11) 91234-5678"><small style="font-weight:400;color:var(--soft)">É por esse número que a pizzaria confirma o pedido e avisa quando sair.</small></label>
+        <div><span class="lbl" style="margin:0 0 6px">Como quer receber?</span>
+          <div class="row"><button class="pill" type="button" id="fEnt" aria-pressed="true">Entrega</button><button class="pill" type="button" id="fRet" aria-pressed="false">Retirar no balcão</button></div></div>
+        <div id="fEndL" class="geo">
+          <span class="lbl" style="margin:0">Onde entregar?</span>
+          <button class="pill" id="gGps" type="button">Usar minha localização atual</button>
+          <div class="row2"><label>CEP<input id="fCep" inputmode="numeric" autocomplete="postal-code" placeholder="77400-000"></label><label>Número<input id="fNum" inputmode="numeric" autocomplete="off"></label></div>
+          <label>Rua e bairro<input id="fRua" autocomplete="address-line1"></label>
+          <label>Complemento ou referência<input id="fEnd" placeholder="Ex.: casa azul, apto 12"></label>
+          <button class="red" id="gCalc" type="button">Calcular entrega</button>
+          <p class="hint" id="gMsg" aria-live="polite">A taxa é calculada pela distância de carro até a pizzaria.</p>
+        </div>
+        <label>Pagamento<select id="fPag"><option>Pix</option><option>Cartão na entrega</option><option>Dinheiro</option></select></label>
+        <label id="fTrocoL" hidden>Troco para quanto?<input id="fTroco" inputmode="decimal" placeholder="Ex.: 100"></label>
+        <label>Observação do pedido<input id="fObs" placeholder="Ex.: interfone quebrado"></label>
+        <div class="sumrow"><span>Subtotal</span><span id="sSub"></span></div>
+        <div class="sumrow" id="sTaxaRow"><span>Entrega</span><span id="sTaxa"></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span class="tot" id="cTot"></span><a class="btn wa" id="cSend" href="#" target="_blank" rel="noopener">Enviar pelo WhatsApp</a><p class="err" id="cErr" hidden style="flex-basis:100%"></p></div>
+</div></div>
+
+<script>
+{
+/* ================= TROQUE AQUI OS DADOS DA PIZZARIA ================= */
+const CONFIG = {
+  nome: "Bella Vita Pizzaria",
+  slogan: "Sabor que faz a vida mais gostosa!",
+  frase: "Pizzas tradicionais e especiais, com até 3 sabores e borda recheada. Monte a sua e peça pelo WhatsApp.",
+  whatsapp: "5563993036905",            // DDI + DDD + número, só dígitos
+  telefoneTexto: "(63) 99303-6905",
+  endereco: "Avenida Goiás, 417 · Setor Aeroporto · Gurupi, TO · CEP 77440-770",
+  instagram: "@bellavita.exemplo",
+  entrega: "Entrega no bairro e retirada",
+  // FRETE pela distância de carro (seguindo as ruas) até o cliente
+  frete: {
+    origem: {lat:-11.7149052, lon:-49.0573814},   // Av. Goiás, 417, Setor Aeroporto (posição aproximada: confirme no mapa)
+    cidade: "Gurupi", uf: "TO",
+    // valor por faixa de distância; acima da última = fora da área (taxa a combinar)
+    faixas: [ {ateKm:2, valor:5}, {ateKm:4, valor:7}, {ateKm:6, valor:9}, {ateKm:8, valor:12}, {ateKm:12, valor:15} ]
+  },
+  // domingo = 0 ... sábado = 6; null = fechado
+  horario: [["18:00","23:30"],null,["18:00","23:00"],["18:00","23:00"],["18:00","23:00"],["18:00","00:00"],["18:00","00:00"]],
+  // imagens opcionais (arquivos na mesma pasta do site). Vazio = usa o desenho.
+  // FUNDO EM PARALLAX (atrás do site inteiro). Fotos geradas no Gemini; veja prompts-nano-banana.md.
+  // "etapas": a mesma pizza em fases, trocando conforme a pessoa rola a página.
+  // Arquivo que não existir é simplesmente ignorado.
+  fundo: {
+    ordem: "desmontar",   // "desmontar": começa assada e desmonta ao descer; "montar": o contrário
+    etapas: ["img/fundo-1-massa.jpg","img/fundo-2-molho.jpg","img/fundo-3-queijo.jpg","img/fundo-4-recheio.jpg","img/fundo-5-assada.jpg"],
+    etapasCelular: ["img/fundo-1-massa-cel.jpg","img/fundo-2-molho-cel.jpg","img/fundo-3-queijo-cel.jpg","img/fundo-4-recheio-cel.jpg","img/fundo-5-assada-cel.jpg"],
+    frente: "img/fundo-frente-farinha.jpg"     // partículas de farinha sobre preto; anda mais rápido
+  },
+  // preço de pizza com mais de um sabor: "maior" (cobra o sabor mais caro) ou "media"
+  regraPreco: "maior",
+  // Tamanhos: com um só tamanho, a escolha de tamanho some da tela.
+  tamanhos: [
+    {id:"g", nome:"Grande", maxSabores:3, fator:1}
+  ],
+  bordas: [ {nome:"Sem borda", preco:0}, {nome:"Catupiry", preco:9.99}, {nome:"Cream cheese", preco:14.99}, {nome:"Cheddar", preco:9.99}, {nome:"4 queijos", preco:9.99} ],
+  // cat = aba do cardápio; tipo = "salgada" ou "doce"; foto opcional, ex.: "img/calabresa.jpg"
+  sabores: [
+    {id:"bacon", tipo:"salgada", cat:"Tradicionais", nome:"Bacon", preco:44.99, cor:"#a0432a", ingredientes:["Molho", "Muçarela", "Bacon", "Tomate", "Cebola", "Orégano"]},
+    {id:"cala", tipo:"salgada", cat:"Tradicionais", nome:"Calabresa", preco:44.99, cor:"#a8452e", ingredientes:["Molho", "Muçarela", "Calabresa", "Tomate", "Cebola", "Azeitona", "Orégano"]},
+    {id:"fran", tipo:"salgada", cat:"Tradicionais", nome:"Frango", preco:39.99, cor:"#e0a860", ingredientes:["Molho", "Frango desfiado", "Muçarela", "Tomate", "Cebola", "Azeitona", "Orégano"]},
+    {id:"frca", tipo:"salgada", cat:"Tradicionais", nome:"Frango c/ catupiry", preco:44.99, cor:"#e8b673", ingredientes:["Molho", "Frango desfiado", "Muçarela", "Milho", "Catupiry", "Azeitona", "Orégano"]},
+    {id:"mist", tipo:"salgada", cat:"Tradicionais", nome:"Mista", preco:39.99, cor:"#e58a7a", ingredientes:["Molho", "Presunto", "Muçarela", "Tomate", "Cebola", "Azeitona", "Orégano"]},
+    {id:"muca", tipo:"salgada", cat:"Tradicionais", nome:"Muçarela", preco:39.99, cor:"#f2c75c", ingredientes:["Molho", "Muçarela", "Tomate", "Cebola", "Azeitona", "Orégano"]},
+    {id:"port", tipo:"salgada", cat:"Tradicionais", nome:"Portuguesa", preco:39.99, cor:"#e3a13a", ingredientes:["Molho", "Presunto", "Muçarela", "Ovo", "Tomate", "Cebola", "Orégano"]},
+    {id:"q3", tipo:"salgada", cat:"Tradicionais", nome:"3 Queijos", preco:39.99, cor:"#f0b23a", ingredientes:["Molho", "Muçarela", "Catupiry", "Cheddar", "Azeitona", "Orégano"]},
+    {id:"calesp", tipo:"salgada", cat:"Especiais", nome:"Calabresa especial", preco:54.99, cor:"#9a3a26", ingredientes:["Molho", "Muçarela", "Calabresa", "Bacon", "Tomate", "Cebola", "Catupiry", "Azeitona", "Orégano"]},
+    {id:"csban", tipo:"salgada", cat:"Especiais", nome:"Carne de sol c/ banana", preco:54.99, cor:"#8a4a2a", ingredientes:["Molho", "Carne de sol", "Banana da terra", "Muçarela", "Cebola", "Azeitona", "Orégano"]},
+    {id:"cscre", tipo:"salgada", cat:"Especiais", nome:"Carne de sol ao creme", preco:59.99, cor:"#9b5a3a", ingredientes:["Molho", "Carne de sol ao creme", "Muçarela", "Catupiry", "Tomate", "Cebola", "Azeitona", "Orégano"]},
+    {id:"cspim", tipo:"salgada", cat:"Especiais", nome:"Carne de sol c/ pimenta", preco:59.99, cor:"#b0402a", ingredientes:["Molho", "Carne de sol", "Muçarela", "Pimenta biquinho", "Pimentão", "Cebola", "Azeitona", "Orégano"], obs:"Pimenta malagueta opcional"},
+    {id:"frcre", tipo:"salgada", cat:"Especiais", nome:"Frango ao creme", preco:54.99, cor:"#e6c07a", ingredientes:["Molho", "Frango com creme", "Muçarela", "Milho", "Catupiry", "Azeitona", "Orégano"]},
+    {id:"nord", tipo:"salgada", cat:"Especiais", nome:"Nordestina", preco:54.99, cor:"#7a3a22", ingredientes:["Molho", "Carne de sol", "Muçarela", "Tomate", "Cebola", "Azeitona", "Orégano"]}
+  ],
+  // adicionais pagos por sabor (vazio = não mostra)
+  adicionais: { salgada: [], doce: [] },
+  bebidas: [
+    {id:"refri", nome:"Refrigerante 2 L", desc:"Cola, guaraná ou laranja.", preco:14},
+    {id:"lata", nome:"Refrigerante lata", desc:"350 ml.", preco:6},
+    {id:"suco", nome:"Suco natural 500 ml", desc:"Laranja, limão ou maracujá.", preco:10},
+    {id:"agua", nome:"Água mineral 500 ml", desc:"Com ou sem gás.", preco:5},
+    {id:"cerv", nome:"Cerveja long neck", desc:"Venda para maiores de 18 anos.", preco:9}
+  ]
+};
+/* ===================================================================== */
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const brl = v => v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const r2 = v => Math.round(v*100)/100;
+const wa = msg => "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent(msg);
+const FL = id => CONFIG.sabores.find(s => s.id === id);
+const TAM = id => CONFIG.tamanhos.find(t => t.id === id);
+const uid = () => Math.random().toString(36).slice(2, 9);
+const clone = o => JSON.parse(JSON.stringify(o));
+const frac = n => n === 1 ? "" : n === 2 ? "1/2 " : "1/3 ";
+
+/* ---------- textos fixos ---------- */
+document.querySelectorAll("[data-f]").forEach(el => el.textContent = CONFIG[el.dataset.f]);
+document.title = CONFIG.nome;
+$("phoneTxt").textContent = CONFIG.telefoneTexto;
+$("addr").textContent = CONFIG.endereco;
+if (CONFIG.instagram) { $("insta").textContent = CONFIG.instagram; $("insta").href = "https://instagram.com/" + encodeURIComponent(CONFIG.instagram.replace("@","")); } else $("instaRow").remove();
+const dias = ["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"], hoje = new Date().getDay();
+$("hours").innerHTML = [1,2,3,4,5,6,0].map(d => { const h = CONFIG.horario[d]; return `<li class="${d===hoje?"today":""}"><span>${dias[d]}</span><span>${h ? esc(h[0]+" às "+h[1]) : "Fechado"}</span></li>`; }).join("");
+const th = CONFIG.horario[hoje];
+$("todayTxt").textContent = th ? `Hoje: ${th[0]} às ${th[1]}` : "Hoje estamos fechados";
+const maxS = Math.max(...CONFIG.tamanhos.map(t => t.maxSabores));
+$("bCtaTxt").textContent = `Até ${maxS} sabores na mesma pizza, salgada ou doce, e você personaliza cada sabor.`;
+
+/* ---------- fundo em parallax ---------- */
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const mob = matchMedia("(max-width: 760px)").matches;
+const F = CONFIG.fundo || {};
+const inv = F.ordem !== "montar";
+const list = inv ? [...(F.etapas || [])].reverse() : (F.etapas || []);
+const celL = inv ? [...(F.etapasCelular || [])].reverse() : (F.etapasCelular || []);
+const frames = [];
+list.forEach((src, i) => {
+  const im = new Image(); im.alt = ""; im.decoding = "async"; im.dataset.i = i;
+  const cel = mob && celL[i];
+  im.onload = () => { frames.push(im); frames.sort((a, b) => a.dataset.i - b.dataset.i); paint(); };
+  im.onerror = () => { if (im.dataset.fb) { im.dataset.fb = ""; im.src = src; } else im.remove(); };
+  if (cel) im.dataset.fb = "1";
+  im.src = cel || src; $("frames").appendChild(im);
+});
+if (F.frente) { const fr = $("front"); fr.onload = () => { fr.hidden = false; paint(); }; fr.onerror = () => fr.remove(); fr.src = F.frente; }
+let tick = false;
+function paint(){
+  tick = false;
+  const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  const p = reduce ? 1 : Math.min(1, Math.max(0, scrollY / max));
+  const n = frames.length, pos = Math.min(1, p / 0.6) * Math.max(0, n - 1);
+  frames.forEach((im, i) => { im.style.opacity = i === 0 ? 1 : Math.min(1, Math.max(0, pos - (i - 1))); });
+  if (!reduce) {
+    $("frames").style.transform = `translate3d(0,${-p * 5}%,0)`;
+    const fr = $("front"); if (fr) fr.style.transform = `translate3d(0,${-p * 38}%,0)`;
+  }
+}
+const ask = () => { if (!tick) { tick = true; requestAnimationFrame(paint); } };
+addEventListener("scroll", ask, {passive:true});
+addEventListener("resize", ask);
+paint();
+
+/* ---------- carrinho ---------- */
+let cart = [];
+try { cart = JSON.parse(localStorage.getItem("pz-cart-v1")) || []; cart = cart.filter(i => i.k === "beb" ? CONFIG.bebidas.some(b => b.id === i.id) : TAM(i.tam) && i.sab.every(s => FL(s.id))); } catch(e) { cart = []; }
+const save = () => { try { localStorage.setItem("pz-cart-v1", JSON.stringify(cart)); } catch(e) {} };
+
+function pizzaPrice(p){
+  const t = TAM(p.tam), fs = p.sab.filter(s => s.id).map(s => FL(s.id));
+  if (!fs.length) return 0;
+  const ps = fs.map(f => f.preco);
+  let base = CONFIG.regraPreco === "media" ? ps.reduce((a,b) => a+b, 0)/ps.length : Math.max(...ps);
+  base *= t.fator;
+  const ad = CONFIG.adicionais[p.tipo] || [];
+  const ext = p.sab.reduce((s, x) => s + (x.add||[]).reduce((a, n) => a + (ad.find(o => o.nome === n)?.preco || 0), 0), 0);
+  const bd = CONFIG.bordas.find(b => b.nome === p.borda)?.preco || 0;
+  return r2(base + ext + bd);
+}
+const unit = i => i.k === "beb" ? CONFIG.bebidas.find(b => b.id === i.id).preco : pizzaPrice(i);
+function pizzaLines(p){
+  const n = p.sab.length, out = p.sab.map(s => {
+    const f = FL(s.id), mods = [...(s.sem||[]).map(x => "sem " + x.toLowerCase()), ...(s.add||[]).map(x => "+ " + x.toLowerCase())];
+    return frac(n) + f.nome + (mods.length ? " (" + mods.join(", ") + ")" : "");
+  });
+  if (p.borda && p.borda !== CONFIG.bordas[0].nome) out.push("Borda: " + p.borda);
+  if (p.obs) out.push("Obs.: " + p.obs);
+  return out;
+}
+const pizzaTitle = p => ["Pizza", p.tipo === "doce" ? "doce" : "", CONFIG.tamanhos.length > 1 ? TAM(p.tam).nome.toLowerCase() : ""].filter(Boolean).join(" ") + (p.sab.length > 1 ? ", " + p.sab.length + " sabores" : "");
+
+function renderCart(){
+  const count = cart.reduce((s, i) => s + i.q, 0), sub = r2(cart.reduce((s, i) => s + unit(i)*i.q, 0));
+  const ent = $("fEnt").getAttribute("aria-pressed") === "true", taxa = ent && count && geo.st === "ok" ? geo.fee : 0, tot = r2(sub + taxa);
+  $("navCount").textContent = count; $("fabCount").textContent = count; $("fabTot").textContent = brl(tot);
+  $("fab").classList.toggle("show", count > 0);
+  $("cList").innerHTML = cart.length ? cart.map(i => {
+    const nm = i.k === "beb" ? CONFIG.bebidas.find(b => b.id === i.id).nome : pizzaTitle(i);
+    const det = i.k === "pizza" ? `<ul>${pizzaLines(i).map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : "";
+    return `<li><div><h3>${esc(nm)}</h3>${det}</div><span class="p">${brl(unit(i)*i.q)}</span>
+      <div class="ops"><span class="stepper"><button type="button" data-op="dec" data-u="${i.uid}" aria-label="Menos um">−</button><b>${i.q}</b><button type="button" data-op="inc" data-u="${i.uid}" aria-label="Mais um">+</button></span>
+      ${i.k === "pizza" ? `<button type="button" class="link" data-op="edit" data-u="${i.uid}">Editar</button>` : ""}
+      <button type="button" class="link" data-op="del" data-u="${i.uid}">Remover</button></div></li>`;
+  }).join("") : `<li class="empty" style="display:block">Seu carrinho está vazio.<br>Escolha uma pizza no cardápio.</li>`;
+  const done = !$("cDone").hidden;
+  $("cForm").hidden = done || !cart.length; $("cSend").hidden = done || !cart.length;
+  $("sSub").textContent = brl(sub); $("sTaxa").textContent = geo.st === "ok" ? `${brl(taxa)} · ${kmTxt(geo.km)}` : geo.st === "out" ? `fora da área (${kmTxt(geo.km)}), a combinar` : "a calcular"; $("sTaxaRow").hidden = !ent;
+  $("cTot").textContent = cart.length ? "Total " + brl(tot) + (ent && geo.st !== "ok" ? " + entrega" : "") : "";
+  $("fEndL").hidden = !ent; $("fTrocoL").hidden = $("fPag").value !== "Dinheiro";
+  let m = `Olá, ${CONFIG.nome}! Pedido feito pelo site.\n*Pedido nº ${orderNo()}*\n\n`;
+  cart.forEach((i, k) => {
+    if (i.k === "beb") m += `${k+1}) ${i.q}× ${CONFIG.bebidas.find(b => b.id === i.id).nome} · ${brl(unit(i)*i.q)}\n`;
+    else m += `${k+1}) ${i.q}× ${pizzaTitle(i)} · ${brl(unit(i)*i.q)}\n` + pizzaLines(i).map(l => `   • ${l}\n`).join("");
+  });
+  m += `\nSubtotal: ${brl(sub)}\n` + (ent ? (geo.st === "ok" ? `Entrega (${kmTxt(geo.km)} pelas ruas): ${brl(taxa)}\n` : `Entrega: a combinar${geo.st === "out" ? ` (${kmTxt(geo.km)}, fora da área)` : ""}\n`) : "") + `*Total: ${brl(tot)}*\n\n`;
+  m += `Nome: ${$("fNome").value.trim()}\nWhatsApp: ${$("fTel").value.trim()}\n` + (ent ? deliveryTxt() : `Vou retirar no balcão\n`);
+  m += `Pagamento: ${$("fPag").value}` + ($("fPag").value === "Dinheiro" && $("fTroco").value.trim() ? ` (troco para R$ ${$("fTroco").value.trim()})` : "") + "\n";
+  if ($("fObs").value.trim()) m += `Obs.: ${$("fObs").value.trim()}\n`;
+  m += `\nPor favor, confirmem o pedido nº ${orderNo()} por este WhatsApp.`;
+  lastMsg = m;
+  $("cSend").href = wa(m);
+  renderGrid();
+}
+function addBeb(id, d){
+  const e = cart.find(i => i.k === "beb" && i.id === id);
+  if (e) { e.q += d; if (e.q <= 0) cart = cart.filter(i => i !== e); }
+  else if (d > 0) cart.push({k:"beb", uid:uid(), id, q:1});
+  save(); renderCart();
+}
+$("cList").addEventListener("click", e => {
+  const b = e.target.closest("button[data-op]"); if (!b) return;
+  const it = cart.find(i => i.uid === b.dataset.u); if (!it) return;
+  const op = b.dataset.op;
+  if (op === "inc") it.q++;
+  if (op === "dec") { it.q--; if (it.q <= 0) cart = cart.filter(i => i !== it); }
+  if (op === "del") cart = cart.filter(i => i !== it);
+  if (op === "edit") { closeOv("cOv"); openBuilder({item:it}); return; }
+  save(); renderCart();
+});
+/* ---------- frete pela distância nas ruas ---------- */
+let geo = {st:"none"}, cid = null;   // st: none | ok | out | fail
+const FR = CONFIG.frete;
+const kmTxt = k => k.toLocaleString("pt-BR", {maximumFractionDigits:1}) + " km";
+const feeFor = k => FR.faixas.find(x => k <= x.ateKm)?.valor ?? null;
+const gMsg = t => $("gMsg").textContent = t;
+function deliveryTxt(){
+  const rua = $("fRua").value.trim(), num = $("fNum").value.trim(), comp = $("fEnd").value.trim(), cep = $("fCep").value.trim();
+  const [r0, ...rest] = rua.split(","), bai = rest.join(",").trim();
+  let t = `Entregar em: ${r0.trim()}${num ? ", " + num : ""}${bai ? " - " + bai : ""}${comp ? " (" + comp + ")" : ""}${cep ? " · CEP " + cep : ""}\n`;
+  if (geo.lat) t += `Localização: https://www.google.com/maps/dir/?api=1&origin=${FR.origem.lat},${FR.origem.lon}&destination=${geo.lat.toFixed(6)},${geo.lon.toFixed(6)}&travelmode=driving\n`;
+  return t;
+}
+async function getJSON(u){ const r = await fetch(u, {headers:{"Accept":"application/json"}}); if (!r.ok) throw new Error(r.status); return r.json(); }
+async function routeTo(lat, lon){
+  gMsg("Calculando a distância pelas ruas...");
+  try {
+    const r = await getJSON(`https://router.project-osrm.org/route/v1/driving/${FR.origem.lon},${FR.origem.lat};${lon},${lat}?overview=false`);
+    if (!r.routes?.length) throw 0;
+    const km = r.routes[0].distance / 1000, fee = feeFor(km);
+    geo = {...geo, lat, lon, km, fee, st: fee == null ? "out" : "ok"};
+    gMsg(fee == null ? `${kmTxt(km)} pelas ruas. Fica fora da nossa área: a taxa será combinada pelo WhatsApp.` : `${kmTxt(km)} pelas ruas até você. Entrega: ${brl(fee)}.`);
+  } catch(e) { geo = {...geo, lat, lon, st:"fail"}; gMsg("Não conseguimos calcular agora. Pode enviar o pedido: a pizzaria confirma a taxa pelo WhatsApp."); }
+  renderCart();
+}
+$("fCep").addEventListener("input", async () => {
+  let d = $("fCep").value.replace(/\D/g, "").slice(0, 8);
+  $("fCep").value = d.length > 5 ? d.slice(0,5) + "-" + d.slice(5) : d;
+  geo = {st:"none"}; renderCart();
+  if (d.length !== 8) return;
+  try {
+    const c = await getJSON(`https://viacep.com.br/ws/${d}/json/`);
+    if (c.erro) { gMsg("CEP não encontrado. Confira ou escreva a rua."); return; }
+    cid = {cidade:c.localidade, uf:c.uf};
+    if (c.logradouro) $("fRua").value = [c.logradouro, c.bairro].filter(Boolean).join(", ");
+    gMsg(c.localidade !== FR.cidade ? `Atenção: esse CEP é de ${c.localidade}-${c.uf}.` : "Agora coloque o número e toque em Calcular entrega.");
+    $("fNum").focus();
+  } catch(e) { gMsg("Não consegui buscar o CEP. Escreva a rua e o bairro."); }
+});
+["fRua","fNum"].forEach(id => $(id).addEventListener("input", () => { if (geo.st !== "none") { geo = {st:"none"}; renderCart(); } }));
+$("gCalc").addEventListener("click", async () => {
+  const rua = $("fRua").value.split(",")[0].trim(), bairro = ($("fRua").value.split(",")[1] || "").trim(), num = $("fNum").value.trim();
+  if (!rua) { gMsg("Escreva a rua ou o CEP primeiro."); return; }
+  const city = cid?.cidade || FR.cidade, uf = cid?.uf || FR.uf;
+  gMsg("Procurando seu endereço no mapa...");
+  const base = "https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&accept-language=pt-BR";
+  const tries = [
+    `${base}&street=${encodeURIComponent((num ? num + " " : "") + rua)}&city=${encodeURIComponent(city)}&state=${encodeURIComponent(uf)}`,
+    `${base}&q=${encodeURIComponent([rua, bairro, city, uf].filter(Boolean).join(", "))}`,
+    `${base}&q=${encodeURIComponent([bairro, city, uf].filter(Boolean).join(", "))}`
+  ];
+  for (const u of tries) {
+    try { const r = await getJSON(u); if (r.length) { geo = {st:"none", gps:false}; return routeTo(+r[0].lat, +r[0].lon); } } catch(e) { break; }
+  }
+  geo = {st:"fail"}; renderCart();
+  gMsg("Não achamos esse endereço no mapa. Pode enviar o pedido: a pizzaria confirma a taxa pelo WhatsApp.");
+});
+$("gGps").addEventListener("click", () => {
+  if (!navigator.geolocation) { gMsg("Seu aparelho não permite localização. Use o CEP."); return; }
+  gMsg("Buscando sua localização...");
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const lat = pos.coords.latitude, lon = pos.coords.longitude;
+    geo = {st:"none", gps:true};
+    try {
+      const r = await getJSON(`https://nominatim.openstreetmap.org/reverse?format=json&accept-language=pt-BR&lat=${lat}&lon=${lon}`), a = r.address || {};
+      if (a.road) $("fRua").value = [a.road, a.suburb || a.neighbourhood].filter(Boolean).join(", ");
+      if (a.house_number && !$("fNum").value) $("fNum").value = a.house_number;
+      if (a.postcode && !$("fCep").value) $("fCep").value = a.postcode;
+    } catch(e) {}
+    routeTo(lat, lon);
+  }, () => gMsg("Não conseguimos sua localização. Permita o acesso ou use o CEP."), {enableHighAccuracy:true, timeout:12000});
+});
+
+let lastMsg = "", ordNo = "";
+function orderNo(){
+  if (!ordNo) { const d = new Date(), p2 = x => String(x).padStart(2, "0"); ordNo = p2(d.getDate()) + p2(d.getMonth()+1) + "-" + String(Math.floor(1000 + Math.random()*9000)); }
+  return ordNo;
+}
+const telDigits = () => $("fTel").value.replace(/\D/g, "");
+$("fTel").addEventListener("input", () => {
+  let d = telDigits(); if (d.length > 11 && d.startsWith("55")) d = d.slice(2); d = d.slice(0, 11);
+  $("fTel").value = d.length > 6 ? `(${d.slice(0,2)}) ${d.slice(2, d.length-4)}-${d.slice(-4)}` : d.length > 2 ? `(${d.slice(0,2)}) ${d.slice(2)}` : d;
+});
+try { const c = JSON.parse(localStorage.getItem("pz-cliente-v1")) || {}; ["fNome","fTel","fEnd","fCep","fNum","fRua"].forEach(id => { if (c[id]) $(id).value = c[id]; }); if (c.cid) cid = c.cid; } catch(e) {}
+const saveCli = () => { try { localStorage.setItem("pz-cliente-v1", JSON.stringify({fNome:$("fNome").value, fTel:$("fTel").value, fEnd:$("fEnd").value, fCep:$("fCep").value, fNum:$("fNum").value, fRua:$("fRua").value, cid})); } catch(e) {} };
+function showDone(on){
+  $("cDone").hidden = !on; $("cList").hidden = on; $("cForm").hidden = on || !cart.length;
+  $("cSend").hidden = on || !cart.length; $("cTot").hidden = on;
+  $("cTitle").textContent = on ? "Pedido pronto" : "Seu pedido";
+  document.querySelector("#cOv .body").scrollTop = 0;
+}
+$("dCopy").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("dTxt").textContent); $("dCopy").textContent = "Copiado"; } catch(e) { $("dCopy").textContent = "Não deu para copiar"; } setTimeout(() => $("dCopy").textContent = "Copiar resumo", 2000); });
+$("dNew").addEventListener("click", () => { cart = []; ordNo = ""; save(); showDone(false); renderCart(); closeOv("cOv"); });
+["fNome","fTel","fEnd","fTroco","fObs"].forEach(id => $(id).addEventListener("input", () => { $("cErr").hidden = true; renderCart(); }));
+$("fPag").addEventListener("change", renderCart);
+$("fEnt").addEventListener("click", () => { $("fEnt").setAttribute("aria-pressed","true"); $("fRet").setAttribute("aria-pressed","false"); renderCart(); });
+$("fRet").addEventListener("click", () => { $("fRet").setAttribute("aria-pressed","true"); $("fEnt").setAttribute("aria-pressed","false"); renderCart(); });
+$("cSend").addEventListener("click", e => {
+  const ent = $("fEnt").getAttribute("aria-pressed") === "true", miss = [];
+  if (!$("fNome").value.trim()) miss.push("seu nome");
+  const t = telDigits();
+  if (t.length < 10 || t.length > 11) miss.push("seu WhatsApp com DDD");
+  if (ent && !(geo.st === "ok" || geo.st === "out" || geo.gps) && !($("fRua").value.trim() && $("fNum").value.trim())) miss.push("rua e número (ou use sua localização)");
+  if (miss.length) { e.preventDefault(); $("cErr").textContent = "Falta preencher " + miss.join(", ") + "."; $("cErr").hidden = false; return; }
+  saveCli();
+  $("dNo").textContent = orderNo(); $("dTel").textContent = $("fTel").value; $("dTxt").textContent = lastMsg.replace(/\*/g, "");
+  $("dAgain").href = $("cSend").href;
+  setTimeout(() => showDone(true), 50);
+});
+
+/* ---------- cardápio ---------- */
+const cats = [...new Set(CONFIG.sabores.map(s => s.cat || (s.tipo === "doce" ? "Doces" : "Pizzas")))].map(c => ({id:c, nome:c})).concat([{id:"beb", nome:"Bebidas"}]);
+const descIng = s => { const l = s.ingredientes.map((x, i) => i ? x.toLowerCase() : x); const t = l.length > 1 ? l.slice(0, -1).join(", ") + " e " + l[l.length-1] : l[0]; return t + "." + (s.obs ? " " + s.obs + "." : ""); };
+const catOf = s => s.cat || (s.tipo === "doce" ? "Doces" : "Pizzas");
+const tipos = [...new Set(CONFIG.sabores.map(s => s.tipo))];
+let cat = cats[0].id;
+function renderTabs(){ $("tabs").innerHTML = cats.map(c => `<button class="pill" type="button" id="tab-${c.id}" data-c="${c.id}" aria-pressed="${c.id===cat}">${esc(c.nome)}</button>`).join(""); }
+function renderGrid(){
+  $("bCta").hidden = cat === "beb";
+  const g = CONFIG.tamanhos.find(t => t.id === "g") || CONFIG.tamanhos[CONFIG.tamanhos.length-1];
+  if (cat === "beb") {
+    $("grid").innerHTML = CONFIG.bebidas.map(b => {
+      const q = cart.find(i => i.k === "beb" && i.id === b.id)?.q || 0;
+      return `<article class="item"><div class="info2"><h3>${esc(b.nome)}</h3><p>${esc(b.desc)}</p></div><div class="side"><span class="price">${brl(b.preco)}</span>
+      <div class="act">${q ? `<span class="stepper"><button type="button" data-b="${b.id}" data-d="-1" aria-label="Menos um">−</button><b>${q}</b><button type="button" data-b="${b.id}" data-d="1" aria-label="Mais um">+</button></span>` : `<button class="red" type="button" data-b="${b.id}" data-d="1">Adicionar</button>`}</div></div></article>`;
+    }).join("");
+    return;
+  }
+  $("grid").innerHTML = CONFIG.sabores.filter(s => catOf(s) === cat).map(s => `<article class="item">
+    ${s.foto ? `<div class="pic"><img src="${esc(s.foto)}" alt="Pizza ${esc(s.nome)}" loading="lazy"></div>` : ""}
+    <div class="info2"><h3>${esc(s.nome)}${s.tag ? ` <span class="tag">${esc(s.tag)}</span>` : ""}</h3><p>${esc(descIng(s))}</p></div>
+    <div class="side"><span class="price">${brl(r2(s.preco*g.fator))} ${CONFIG.tamanhos.length > 1 ? `<small>${esc(g.nome.toLowerCase())}</small>` : ""}</span>
+    <div class="act"><button class="red" type="button" data-s="${s.id}">Pedir</button></div></div></article>`).join("");
+}
+$("tabs").addEventListener("click", e => { const b = e.target.closest("button[data-c]"); if (!b) return; cat = b.dataset.c; renderTabs(); renderGrid(); });
+$("grid").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.b) addBeb(b.dataset.b, +b.dataset.d);
+  if (b.dataset.s) openBuilder({flavor:b.dataset.s});
+});
+
+/* ---------- montador ---------- */
+let B = null, editing = null, lastFocus = null;
+function openOv(id){ lastFocus = document.activeElement; $(id).classList.add("open"); document.body.classList.add("lock"); $(id).querySelector("[data-close]").focus(); }
+function closeOv(id){ $(id).classList.remove("open"); if (!document.querySelector(".ov.open")) document.body.classList.remove("lock"); lastFocus?.focus?.(); }
+document.querySelectorAll(".ov").forEach(o => {
+  o.addEventListener("click", e => { if (e.target === o || e.target.closest("[data-close]")) closeOv(o.id); });
+});
+addEventListener("keydown", e => { if (e.key === "Escape") { const o = document.querySelector(".ov.open"); if (o) closeOv(o.id); } });
+$("navCart").addEventListener("click", () => openOv("cOv"));
+$("fab").addEventListener("click", () => openOv("cOv"));
+$("heroBuild").addEventListener("click", () => openBuilder({}));
+$("ctaBuild").addEventListener("click", () => openBuilder({tipo: CONFIG.sabores.find(s => catOf(s) === cat)?.tipo || "salgada"}));
+
+function openBuilder({item, flavor, tipo}){
+  editing = item ? item.uid : null;
+  if (item) B = clone(item);
+  else {
+    const f = flavor && FL(flavor), t = f ? f.tipo : (tipo || "salgada");
+    const g = (CONFIG.tamanhos.find(x => x.id === "g") || CONFIG.tamanhos[0]).id;
+    B = {k:"pizza", uid:uid(), tipo:t, tam:g, sab:[{id: f ? f.id : "", sem:[], add:[]}], borda:CONFIG.bordas[0].nome, obs:"", q:1};
+  }
+  B.act = 0;
+  $("bTitle").textContent = editing ? "Editar pizza" : "Monte sua pizza";
+  $("bSave").textContent = editing ? "Salvar alterações" : "Adicionar ao carrinho";
+  renderB(); openOv("bOv");
+}
+function sector(i, n, cx, cy, r){
+  if (n === 1) return null;
+  const a0 = (-90 + i*360/n) * Math.PI/180, a1 = (-90 + (i+1)*360/n) * Math.PI/180;
+  return `M${cx} ${cy}L${cx + r*Math.cos(a0)} ${cy + r*Math.sin(a0)}A${r} ${r} 0 ${360/n > 180 ? 1 : 0} 1 ${cx + r*Math.cos(a1)} ${cy + r*Math.sin(a1)}Z`;
+}
+/* ---------- miniatura da pizza com ingredientes ---------- */
+const slug = t => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const ING_DIR = "img/ing/";            // camadas PNG transparentes (veja prompts-ingredientes.md)
+const ING_OK = new Set();
+const ING_ALL = new Set(["massa"]);
+CONFIG.sabores.forEach(s => s.ingredientes.forEach(g => ING_ALL.add(slug(g))));
+Object.values(CONFIG.adicionais).flat().forEach(a => ING_ALL.add(slug(a.nome)));
+ING_ALL.forEach(k => { const im = new Image(); im.onload = () => { ING_OK.add(k); if (B && $("bOv").classList.contains("open")) refreshPiz(); }; im.src = ING_DIR + k + ".png"; });
+// desenho provisório de cada ingrediente enquanto não houver foto
+const LOOK = {
+  "molho":{t:"sauce"}, "muçarela":{t:"cheese",c:"#f7e3a6"}, "mucarela":{t:"cheese",c:"#f7e3a6"},
+  "bacon":{t:"strip",c:"#b4553e",n:9,r:7}, "calabresa":{t:"disc",c:"#a8322a",n:11,r:8,d:"#7d2019"}, "tomate":{t:"disc",c:"#e2412b",n:8,r:9,d:"#f58a6a"},
+  "cebola":{t:"ring",c:"#f4e9f2",n:9,r:7}, "oregano":{t:"dot",c:"#4f6b2a",n:60,r:.9}, "azeitona":{t:"ring",c:"#1e1a17",n:9,r:4.5,w:3},
+  "frango-desfiado":{t:"shred",c:"#e9c48f",n:22}, "milho":{t:"dot",c:"#f5c431",n:34,r:2.2}, "catupiry":{t:"blob",c:"#fbf5ea",n:8,r:7},
+  "presunto":{t:"sq",c:"#e79a98",n:10,r:6}, "ovo":{t:"egg",n:6,r:7}, "cheddar":{t:"blob",c:"#f39a1e",n:8,r:6.5},
+  "carne-de-sol":{t:"chunk",c:"#7a3b22",n:16,r:4.5}, "carne-de-sol-ao-creme":{t:"chunk",c:"#8a4a2c",n:16,r:4.5,cream:1},
+  "banana-da-terra":{t:"oval",c:"#f2c95b",n:9,r:7}, "pimenta-biquinho":{t:"dot",c:"#d8231f",n:14,r:2.6}, "pimentao":{t:"strip",c:"#3f8a35",n:10,r:6},
+  "frango-com-creme":{t:"shred",c:"#efd7a8",n:22,cream:1}
+};
+function rng(seed){ let a = 0; for (const ch of seed) a = (a*31 + ch.charCodeAt(0)) >>> 0; return () => (a = (a*1664525 + 1013904223) >>> 0) / 4294967296; }
+function drawIng(k){
+  if (ING_OK.has(k)) return `<image href="${ING_DIR}${k}.png" x="0" y="0" width="200" height="200"/>`;
+  const L = LOOK[k] || {t:"dot",c:"#c9a27a",n:16,r:3}, R = rng(k);
+  if (L.t === "sauce") return `<circle cx="100" cy="100" r="80" fill="url(#gSauce)"/>`;
+  if (L.t === "cheese") return `<g fill="${L.c}" opacity=".93">${Array.from({length:26}, () => { const a = R()*6.283, r = Math.sqrt(R())*62; return `<ellipse cx="${100+r*Math.cos(a)}" cy="${100+r*Math.sin(a)}" rx="${10+R()*9}" ry="${8+R()*7}"/>`; }).join("")}</g>`;
+  let o = "";
+  for (let i = 0; i < L.n; i++) {
+    const a = R()*6.283, r = Math.sqrt((i+R())/L.n)*64, x = 100 + r*Math.cos(a), y = 100 + r*Math.sin(a), z = L.r || 4, rot = R()*180;
+    if (L.t === "disc") o += `<circle cx="${x}" cy="${y}" r="${z}" fill="${L.c}"/><circle cx="${x-z/3}" cy="${y-z/3}" r="${z/3}" fill="${L.d}" opacity=".7"/>`;
+    else if (L.t === "ring") o += `<circle cx="${x}" cy="${y}" r="${z}" fill="none" stroke="${L.c}" stroke-width="${L.w||2}"/>`;
+    else if (L.t === "dot") o += `<circle cx="${x}" cy="${y}" r="${z*(.7+R()*.6)}" fill="${L.c}"/>`;
+    else if (L.t === "strip") o += `<rect x="${x-z}" y="${y-2}" width="${z*2}" height="4" rx="2" fill="${L.c}" transform="rotate(${rot} ${x} ${y})"/>`;
+    else if (L.t === "sq") o += `<rect x="${x-z/2}" y="${y-z/2}" width="${z}" height="${z}" rx="1.5" fill="${L.c}" transform="rotate(${rot} ${x} ${y})"/>`;
+    else if (L.t === "blob") o += `<ellipse cx="${x}" cy="${y}" rx="${z}" ry="${z*.75}" fill="${L.c}" transform="rotate(${rot} ${x} ${y})"/>`;
+    else if (L.t === "oval") o += `<ellipse cx="${x}" cy="${y}" rx="${z}" ry="${z*.6}" fill="${L.c}" stroke="#c99a35" stroke-width="1" transform="rotate(${rot} ${x} ${y})"/>`;
+    else if (L.t === "egg") o += `<ellipse cx="${x}" cy="${y}" rx="${z}" ry="${z*.8}" fill="#fbfaf4"/><circle cx="${x}" cy="${y}" r="${z*.45}" fill="#f5b51e"/>`;
+    else if (L.t === "chunk") o += `<rect x="${x-z/2}" y="${y-z/2}" width="${z*1.3}" height="${z}" rx="1.5" fill="${L.c}" transform="rotate(${rot} ${x} ${y})"/>`;
+    else if (L.t === "shred") o += `<path d="M${x-5} ${y}q3 -3 6 0t5 1" stroke="${L.c}" stroke-width="2.4" fill="none" stroke-linecap="round" transform="rotate(${rot} ${x} ${y})"/>`;
+    if (L.cream && i % 2) o += `<ellipse cx="${x+4}" cy="${y+3}" rx="5" ry="3.5" fill="#fbf3e4" opacity=".9"/>`;
+  }
+  return `<g>${o}</g>`;
+}
+function bPizza(){
+  const n = B.sab.length;
+  const clips = B.sab.map((s, i) => { const d = sector(i, n, 100, 100, 100); return `<clipPath id="cp${i}">${d ? `<path d="${d}"/>` : `<circle cx="100" cy="100" r="100"/>`}</clipPath>`; }).join("");
+  const base = ING_OK.has("massa") ? `<image href="${ING_DIR}massa.png" x="0" y="0" width="200" height="200"/>` : `<circle cx="100" cy="100" r="96" fill="url(#gCrust)"/><circle cx="100" cy="100" r="82" fill="#f0d39b"/>`;
+  const layers = B.sab.map((s, i) => {
+    const f = s.id && FL(s.id); if (!f) return "";
+    const ks = f.ingredientes.filter(g => !s.sem.includes(g)).map(slug).concat(s.add.map(slug));
+    const order = k => k === "molho" ? 0 : (k === "mucarela" ? 1 : 2);
+    ks.sort((a, b) => order(a) - order(b));
+    return `<g clip-path="url(#cp${i})">${ks.map(drawIng).join("")}</g>`;
+  }).join("");
+  const lines = n > 1 ? B.sab.map((s, i) => { const a = (-90 + i*360/n) * Math.PI/180; return `<line x1="100" y1="100" x2="${100+96*Math.cos(a)}" y2="${100+96*Math.sin(a)}" stroke="#2a1a12" stroke-opacity=".55" stroke-width="1.5"/>`; }).join("") : "";
+  const hits = B.sab.map((s, i) => {
+    const d = sector(i, n, 100, 100, 96), f = s.id && FL(s.id), act = i === B.act;
+    const st = act && n > 1 ? `stroke="#f2b84b" stroke-width="3"` : `stroke="none"`;
+    const a = (-90 + (i + .5)*360/n) * Math.PI/180, lx = n === 1 ? 100 : 100 + 44*Math.cos(a), ly = n === 1 ? 100 : 100 + 44*Math.sin(a);
+    const lbl = f ? "" : `<text x="${lx}" y="${ly+8}" text-anchor="middle" font-size="22" font-family="Inter,sans-serif" font-weight="700" fill="#fff" pointer-events="none" stroke="#0007" stroke-width="3" paint-order="stroke">?</text>`;
+    return (d ? `<path d="${d}" fill="transparent" ${st} data-slot="${i}"/>` : `<circle class="s" cx="100" cy="100" r="96" fill="transparent" data-slot="0"/>`) + lbl;
+  }).join("");
+  const names = B.sab.map(s => s.id ? FL(s.id).nome : "sabor a escolher").join(", ");
+  return `<svg viewBox="0 0 200 200" role="img" aria-label="Miniatura da pizza: ${esc(names)}"><defs>${clips}
+    <radialGradient id="gCrust" cx="45%" cy="40%"><stop offset=".75" stop-color="#e2a560"/><stop offset="1" stop-color="#9c5a26"/></radialGradient>
+    <radialGradient id="gSauce" cx="45%" cy="40%"><stop offset="0" stop-color="#d4442a"/><stop offset="1" stop-color="#a82a18"/></radialGradient></defs>
+    ${base}${layers}${lines}${hits}</svg>`;
+}
+const refreshPiz = () => { const el = $("bBody").querySelector(".bpiz"); if (el) el.innerHTML = bPizza(); };
+function renderB(){
+  const t = TAM(B.tam), n = B.sab.length, act = B.sab[B.act], f = act.id && FL(act.id);
+  const ad = CONFIG.adicionais[B.tipo] || [];
+  let panel;
+  if (!f) {
+    const fs = CONFIG.sabores.filter(s => s.tipo === B.tipo), gs = [...new Set(fs.map(catOf))];
+    panel = `<span class="lbl">Escolha o ${B.act+1}º sabor</span>` + gs.map(g => `${gs.length > 1 ? `<p class="hint" style="margin:12px 0 6px;font-weight:600;color:var(--cheese)">${esc(g)}</p>` : ""}<div class="flist">${fs.filter(s => catOf(s) === g).map(s =>
+      `<button type="button" data-pick="${s.id}"><span>${esc(s.nome)}</span><small>${brl(r2(s.preco*t.fator))}</small></button>`).join("")}</div>`).join("");
+  } else {
+    panel = `<div class="row" style="align-items:center;justify-content:space-between"><h3 style="font-size:24px">${n>1 ? (B.act+1)+"º sabor: " : ""}${esc(f.nome)}</h3><button type="button" class="pill" data-swap>Trocar sabor</button></div>
+      <span class="lbl">Ingredientes <small style="font-weight:400;color:var(--soft)">desmarque o que quer tirar</small></span>
+      <div class="checks">${f.ingredientes.map((g, j) => { const off = act.sem.includes(g); return `<label class="chk ${off?"off":""}"><input type="checkbox" data-ing="${esc(g)}" id="ing-${j}" ${off?"":"checked"}>${esc(g)}</label>`; }).join("")}</div>
+      ${ad.length ? `<span class="lbl">Adicionais</span><div class="checks">${ad.map((a, j) => `<label class="chk"><input type="checkbox" data-add="${esc(a.nome)}" id="add-${j}" ${act.add.includes(a.nome)?"checked":""}>${esc(a.nome)} +${brl(a.preco)}</label>`).join("")}</div>` : ""}
+      ${B.sab.some(s => !s.id) ? `<p style="margin:14px 0 0"><button class="red" type="button" data-next>Escolher o próximo sabor</button></p>` : ""}`;
+  }
+  $("bBody").innerHTML = `
+    ${tipos.length > 1 ? `<span class="lbl">Tipo</span>
+    <div class="row">${[["salgada","Salgada"],["doce","Doce"]].map(([v,l]) => `<button class="pill" type="button" id="tp-${v}" data-tipo="${v}" aria-pressed="${B.tipo===v}">${l}</button>`).join("")}</div>` : ""}
+    ${CONFIG.tamanhos.length > 1 ? `<span class="lbl">Tamanho</span>
+    <div class="row">${CONFIG.tamanhos.map(x => `<button class="pill" type="button" id="tm-${x.id}" data-tam="${x.id}" aria-pressed="${B.tam===x.id}">${esc(x.nome)}${x.fatias ? ` <small>${x.fatias} fatias</small>` : ""}</button>`).join("")}</div>` : ""}
+    <span class="lbl">Quantos sabores?</span>
+    <div class="row">${[1,2,3].filter(k => k <= maxS).map(k => `<button class="pill" type="button" id="ns-${k}" data-n="${k}" aria-pressed="${n===k}" ${k > t.maxSabores ? "disabled" : ""}>${k} ${k>1?"sabores":"sabor"}</button>`).join("")}</div>
+    ${t.maxSabores < maxS ? `<p class="hint">A ${esc(t.nome.toLowerCase())} aceita até ${t.maxSabores} sabores.</p>` : ""}
+    <div class="bgrid">
+      <div><div class="bpiz">${bPizza()}</div>
+        <div class="slots" style="margin-top:12px">${B.sab.map((s, i) => { const ff = s.id && FL(s.id); const mods = (s.sem.length + s.add.length);
+          return `<button class="slot" type="button" data-slot="${i}" aria-pressed="${i===B.act}"><i class="dot" style="${ff ? `background:${ff.cor};border:0` : ""}"></i><span>${ff ? esc(frac(n)+ff.nome) : (i+1)+"º sabor"}<small>${ff ? (mods ? mods+" alteração"+(mods>1?"ões":"") : "Do jeito da casa") : "Toque para escolher"}</small></span></button>`; }).join("")}</div>
+      </div>
+      <div class="panel" style="margin-top:0">${panel}</div>
+    </div>
+    <span class="lbl">Borda</span>
+    <div class="row">${CONFIG.bordas.map((b, j) => `<button class="pill" type="button" id="bd-${j}" data-borda="${esc(b.nome)}" aria-pressed="${B.borda===b.nome}">${esc(b.nome)}${b.preco ? ` <small>+${brl(b.preco)}</small>` : ""}</button>`).join("")}</div>
+    <label class="lbl" for="bObs">Alguma observação para esta pizza?</label>
+    <input id="bObs" placeholder="Ex.: bem assada, cortar em 16" value="${esc(B.obs)}">
+    <p class="err" id="bErr" hidden></p>`;
+  bFoot();
+}
+function bFoot(){
+  const done = B.sab.every(s => s.id);
+  $("bTot").textContent = done ? brl(pizzaPrice(B)) : (B.sab.some(s => s.id) ? "a partir de " + brl(pizzaPrice(B)) : "");
+}
+$("bBody").addEventListener("click", e => {
+  const b = e.target.closest("[data-tipo],[data-tam],[data-n],[data-slot],[data-pick],[data-swap],[data-next],[data-borda]");
+  if (!b || b.disabled) return;
+  const d = b.dataset;
+  if (d.tipo && d.tipo !== B.tipo) { B.tipo = d.tipo; B.sab = B.sab.map(() => ({id:"", sem:[], add:[]})); B.act = 0; }
+  if (d.tam) { B.tam = d.tam; const mx = TAM(d.tam).maxSabores; if (B.sab.length > mx) { B.sab = B.sab.slice(0, mx); B.act = Math.min(B.act, mx-1); } }
+  if (d.n) { const k = +d.n; while (B.sab.length < k) B.sab.push({id:"", sem:[], add:[]}); B.sab = B.sab.slice(0, k); B.act = Math.min(B.act, k-1); if (B.sab[B.act].id) { const em = B.sab.findIndex(s => !s.id); if (em >= 0) B.act = em; } }
+  if (d.slot !== undefined) B.act = +d.slot;
+  if (d.pick) B.sab[B.act] = {id:d.pick, sem:[], add:[]};
+  if (d.swap !== undefined) B.sab[B.act] = {id:"", sem:[], add:[]};
+  if (d.next !== undefined) B.act = B.sab.findIndex(s => !s.id);
+  if (d.borda) B.borda = d.borda;
+  renderB();
+});
+$("bBody").addEventListener("change", e => {
+  const c = e.target; if (c.type !== "checkbox") return;
+  const s = B.sab[B.act];
+  if (c.dataset.ing) { const g = c.dataset.ing; s.sem = c.checked ? s.sem.filter(x => x !== g) : [...s.sem, g]; c.parentElement.classList.toggle("off", !c.checked); }
+  if (c.dataset.add) { const a = c.dataset.add; s.add = c.checked ? [...s.add, a] : s.add.filter(x => x !== a); }
+  const btn = $("bBody").querySelector(`.slot[data-slot="${B.act}"] small`), m = s.sem.length + s.add.length;
+  if (btn) btn.textContent = m ? m + " alteração" + (m>1?"ões":"") : "Do jeito da casa";
+  refreshPiz(); bFoot();
+});
+$("bBody").addEventListener("input", e => { if (e.target.id === "bObs") B.obs = e.target.value.slice(0, 140); });
+$("bSave").addEventListener("click", () => {
+  const em = B.sab.findIndex(s => !s.id);
+  if (em >= 0) { B.act = em; renderB(); const er = $("bErr"); er.textContent = `Falta escolher o ${em+1}º sabor.`; er.hidden = false; return; }
+  const it = clone(B); delete it.act;
+  if (editing) cart = cart.map(i => i.uid === editing ? it : i); else cart.push(it);
+  save(); closeOv("bOv"); renderCart(); openOv("cOv");
+});
+
+renderTabs(); renderCart();
+}
+</script>
+</body>
+</html>
