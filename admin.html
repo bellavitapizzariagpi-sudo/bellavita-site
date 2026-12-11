@@ -74,6 +74,11 @@ header h1{font-size:28px;color:var(--cream);margin-right:auto}
 .prodl li.warn{border-left-color:var(--warn)}.prodl li.bad{border-left-color:var(--bad)}
 .prodl .n{font:28px "Caveat Brush",cursive;color:var(--cream);width:30px;text-align:center}
 .prodl small{color:var(--soft)}
+.sems{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.sem{display:inline-flex;align-items:center;gap:6px;background:#e5484d;color:#fff;font-weight:800;font-size:15px;letter-spacing:.02em;text-transform:uppercase;border-radius:8px;padding:4px 10px;box-shadow:0 0 0 2px #fff3,0 2px 0 #8e1015}
+.sem small{font-weight:600;text-transform:none;opacity:.9;font-size:12px}
+.sem.big{font-size:20px;padding:8px 14px}
+.ord.temsem{box-shadow:inset 0 0 0 2px #e5484d}
 .empty{color:var(--soft);text-align:center;padding:20px 8px;font-size:14px}
 @media(max-width:900px){.board{grid-template-columns:repeat(4,minmax(260px,82vw));scroll-snap-type:x mandatory}.colm{scroll-snap-align:start}}
 /* tabelas */
@@ -435,15 +440,19 @@ function renderAlerts(){
   $("alerts").innerHTML = out.length ? out.slice(0, 8).map(a => `<div class="al ${a.n}"><i></i><span>${esc(a.txt)}</span>${a.id ? `<button type="button" data-open="${esc(a.id)}">Ver</button>` : a.est ? `<button type="button" data-tab="est">Estoque</button>` : ""}</div>`).join("") + (out.length > 8 ? `<div class="al info"><i></i>Mais ${out.length - 8} alertas</div>` : "")
     : `<div class="al info"><i></i>Tudo em dia. Nenhum atraso nem estoque baixo.</div>`;
 }
-const itensTxt = p => (p.itens || []).map(i => i.tipo === "pizza" ? `${i.q}× ${i.sabores.map(s => (i.sabores.length > 1 ? "½ " : "") + s.nome + (s.sem?.length ? ` (sem ${s.sem.join(", ").toLowerCase()})` : "")).join(" + ")}${i.borda && slug(i.borda) !== "sem-borda" ? ` · borda ${i.borda.toLowerCase()}` : ""}` : `${i.q}× ${i.nome}`);
+// ingredientes que o cliente pediu para TIRAR: destaque bem visível para a cozinha
+const semList = p => (p.itens || []).filter(i => i.tipo === "pizza").flatMap(i => i.sabores.flatMap(sb => (sb.sem || []).map(g => ({g, onde: i.sabores.length > 1 ? "½ " + sb.nome : sb.nome}))));
+const semHTML = (p, big) => { const l = semList(p); return l.length ? `<div class="sems">${l.map(x => `<span class="sem${big ? " big" : ""}">🚫 Sem ${esc(x.g)} <small>${esc(x.onde)}</small></span>`).join("")}</div>` : ""; };
+const itensTxt = p => (p.itens || []).map(i => i.tipo === "pizza" ? `${i.q}× ${i.sabores.map(s => (i.sabores.length > 1 ? "½ " : "") + s.nome + (s.sem?.length ? " ⚠" : "")).join(" + ")}${i.borda && slug(i.borda) !== "sem-borda" ? ` · borda ${i.borda.toLowerCase()}` : ""}` : `${i.q}× ${i.nome}`);
 function card(p, first){
   const n = nivel(p), t = now(), idade = mins(t - new Date(p.criado));
-  const its = (p.itens || []).map(i => i.tipo === "pizza" ? `${i.q}× ${i.sabores.map(s => (i.sabores.length > 1 ? "½ " : "") + s.nome + (s.sem?.length ? ` (sem ${s.sem.join(", ").toLowerCase()})` : "")).join(" + ")}${i.borda && slug(i.borda) !== "sem-borda" ? ` · borda ${i.borda.toLowerCase()}` : ""}` : `${i.q}× ${i.nome}`);
+  const its = (p.itens || []).map(i => i.tipo === "pizza" ? `${i.q}× ${i.sabores.map(s => (i.sabores.length > 1 ? "½ " : "") + s.nome + (s.sem?.length ? " ⚠" : "")).join(" + ")}${i.borda && slug(i.borda) !== "sem-borda" ? ` · borda ${i.borda.toLowerCase()}` : ""}` : `${i.q}× ${i.nome}`);
   const lim = limite(p);
   const quando = ["novo","preparo","forno"].includes(p.status) ? (t > lim ? `<b style="color:var(--warn)">já devia ter ${p.status === "novo" ? "começado" : "avançado"}</b>` : `${({novo:"começar", preparo:"pro forno", forno:"tirar do forno"})[p.status]} até ${hhmm(p.status === "novo" ? lim : prazo(p) - (desloc(p) + (p.status === "preparo" ? AJ.tForno : 0))*60000)}`) : naRua(p) ? `saiu ${hhmm(p.hist?.saiu)}` : `pronto ${p.hist?.pronto ? hhmm(p.hist.pronto) : ""}`;
-  return `<article class="ord ${n}" data-open="${esc(p.id)}">
+  return `<article class="ord ${n}${semList(p).length ? " temsem" : ""}" data-open="${esc(p.id)}">
     <div class="top"><span class="no">${first ? `<span class="first">FAZER 1º</span>` : ""}#${esc(p.no)}</span><span class="t" title="Tempo desde o pedido">${idade} min</span></div>
     <ul>${its.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+    ${semHTML(p)}
     <div class="meta"><span>${p.entrega ? `🛵 ${p.km ? num(p.km,1) + " km" : "entrega"}` : "🏠 retirada"}</span><span>entregar até ${hhmm(prazo(p))}</span><span>${quando}</span></div>
     ${p.obs ? `<div class="meta">Obs.: ${esc(p.obs)}</div>` : ""}
     ${falta(p).length ? `<div class="meta" style="color:#ff8a7a;font-weight:700">⚠ Falta: ${esc(falta(p).map(x => x.nome.toLowerCase()).join(", "))}</div>` : ""}
@@ -463,7 +472,7 @@ function renderBoard(){
     ["Pizzas hoje", `${feitas} / ${cap}`, `<div class="bar"><span style="width:${Math.min(100, feitas/cap*100)}%;background:${feitas >= cap ? "var(--bad)" : feitas >= cap*.85 ? "var(--warn)" : "var(--ok)"}"></span></div>`]
   ].map(([a, b, c]) => `<div class="kpi"><small>${a}</small><b>${b}</b><small>${c}</small></div>`).join("");
   const fazer = ord.filter(p => ["novo","preparo","forno"].includes(p.status));
-  $("prod").innerHTML = `<h2>Ordem de produção <small class="note" style="font:14px Inter,sans-serif">o que fazer agora, do mais urgente para o menos</small></h2>` + (fazer.length ? `<ol class="prodl">${fazer.map((p, i) => `<li class="${nivel(p)}" data-open="${esc(p.id)}"><span class="n">${i+1}</span><span><b>#${esc(p.no)}</b> · ${esc(itensTxt(p).join(" · "))}<br><small>${STATUS[p.status]} · ${p.entrega ? "entrega" : "retirada"} · entregar até ${hhmm(prazo(p))}</small></span><button type="button" class="${p.status === "novo" ? "red" : "green"}" data-mv="${esc(p.id)}">${NEXT_TXT(p)}</button></li>`).join("")}</ol>` : `<p class="note">Nenhuma pizza para fazer agora.</p>`);
+  $("prod").innerHTML = `<h2>Ordem de produção <small class="note" style="font:14px Inter,sans-serif">o que fazer agora, do mais urgente para o menos</small></h2>` + (fazer.length ? `<ol class="prodl">${fazer.map((p, i) => `<li class="${nivel(p)}" data-open="${esc(p.id)}"><span class="n">${i+1}</span><span><b>#${esc(p.no)}</b> · ${esc(itensTxt(p).join(" · "))}${semHTML(p)}<small>${STATUS[p.status]} · ${p.entrega ? "entrega" : "retirada"} · entregar até ${hhmm(prazo(p))}</small></span><button type="button" class="${p.status === "novo" ? "red" : "green"}" data-mv="${esc(p.id)}">${NEXT_TXT(p)}</button></li>`).join("")}</ol>` : `<p class="note">Nenhuma pizza para fazer agora.</p>`);
   $("board").innerHTML = COLS.map(([st, nome]) => {
     const list = ord.filter(p => st === "pronto" ? ["pronto","saiu"].includes(p.status) : p.status === st);
     return `<div class="colm"><h2>${nome} <span>${list.length}</span></h2>${list.length ? list.map(p => card(p, p.id === firstId)).join("") : `<div class="empty">Nenhum pedido aqui.</div>`}</div>`;
@@ -479,6 +488,7 @@ function openOrd(id){
       <dt>Recebe</dt><dd>${p.entrega ? `Entrega${p.km ? ` · ${num(p.km,1)} km` : ""}<br>${esc(p.endereco || "")}` : "Retira no balcão"}</dd>
       <dt>Pagamento</dt><dd>${esc(p.pagamento || "")}${p.troco ? ` · troco p/ ${esc(p.troco)}` : ""}</dd>
       <dt>Total</dt><dd><b>${brl(p.total)}</b>${p.taxa ? ` (entrega ${brl(p.taxa)})` : ""}</dd>${p.obs ? `<dt>Obs.</dt><dd>${esc(p.obs)}</dd>` : ""}</dl>
+    ${semList(p).length ? `<div style="border:2px dashed #e5484d;border-radius:12px;padding:10px 12px;margin:10px 0;background:rgba(229,72,77,.1)"><b style="color:#ff8a7a">ATENÇÃO: NÃO COLOCAR</b>${semHTML(p, true)}</div>` : ""}
     <h3 style="font-size:24px;margin-top:8px">Itens</h3>
     <ul>${(p.itens || []).map(i => i.tipo === "pizza" ? `<li>${i.q}× Pizza ${i.sabores.length > 1 ? "meio a meio" : ""}<ul>${i.sabores.map(s => `<li>${i.sabores.length > 1 ? "½ " : ""}${esc(s.nome)}${s.sem?.length ? ` <i>sem ${esc(s.sem.join(", ").toLowerCase())}</i>` : ""}</li>`).join("")}${i.borda && slug(i.borda) !== "sem-borda" ? `<li>Borda ${esc(i.borda)}</li>` : ""}${i.obs ? `<li>Obs.: ${esc(i.obs)}</li>` : ""}</ul></li>` : `<li>${i.q}× ${esc(i.nome)}</li>`).join("")}</ul>
     <div class="row">${nx ? `<button type="button" class="red" data-mv="${esc(p.id)}">${NEXT_TXT(p)}</button>` : ""}

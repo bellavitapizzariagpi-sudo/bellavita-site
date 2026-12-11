@@ -458,7 +458,7 @@ function pizzaPrice(p){
 const unit = i => i.k === "beb" ? CONFIG.bebidas.find(b => b.id === i.id).preco : pizzaPrice(i);
 function pizzaLines(p){
   const n = p.sab.length, out = p.sab.map(s => {
-    const f = FL(s.id), mods = [...(s.sem||[]).map(x => "sem " + x.toLowerCase()), ...(s.add||[]).map(x => "+ " + x.toLowerCase())];
+    const f = FL(s.id), mods = [...(s.sem||[]).map(x => "⚠ SEM " + x.toUpperCase()), ...(s.add||[]).map(x => "+ " + x.toLowerCase())];
     return frac(n) + f.nome + (mods.length ? " (" + mods.join(", ") + ")" : "");
   });
   if (p.borda && p.borda !== CONFIG.bordas[0].nome) out.push("Borda: " + p.borda);
