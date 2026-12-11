@@ -39,15 +39,15 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#1
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .38 0 0 0 0 .3 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
   linear-gradient(160deg,#2c180f,#1a0e08 60%,#24130b)}
 .frames,.frames img{position:absolute;inset:0;width:100%;height:100%}
-.frames{inset:-6% 0;height:112%;will-change:transform}
-.frames img{object-fit:cover;object-position:center;opacity:0}
-@media(max-width:760px){.frames{inset:0;height:100%}.frames img{inset:auto;max-width:none;width:235vw;height:auto;left:calc(50vw - 1.43 * 100vw);top:50%;translate:0 -52%;object-fit:fill;-webkit-mask-image:linear-gradient(180deg,transparent,#000 16%,#000 84%,transparent);mask-image:linear-gradient(180deg,transparent,#000 16%,#000 84%,transparent)}.col{background:rgba(32,17,10,.8)}.front{opacity:.3}}
-.front{position:absolute;left:0;top:0;width:100%;height:170%;object-fit:cover;mix-blend-mode:screen;opacity:.55;will-change:transform}
+.frames{inset:-6% 0;height:112%;will-change:transform;contain:strict}
+.frames img{object-fit:cover;object-position:center;opacity:0;will-change:opacity;backface-visibility:hidden}
+@media(max-width:760px){.frames{inset:0;height:100%}.frames img{inset:auto;max-width:none;width:235vw;height:auto;left:calc(50vw - 1.43 * 100vw);top:50%;translate:0 -52%;object-fit:fill}.col{background:rgba(32,17,10,.8)}.front{opacity:.3}}
+.front{position:absolute;left:0;top:0;width:100%;height:170%;object-fit:cover;opacity:.55;will-change:transform;backface-visibility:hidden}
 .veil{position:absolute;inset:0;background:linear-gradient(90deg,rgba(26,12,6,.66),rgba(26,12,6,.14) 55%,transparent)}
-@media(max-width:760px){.veil{background:linear-gradient(180deg,rgba(26,12,6,.7),rgba(26,12,6,.2) 55%,rgba(26,12,6,.1))}}
+@media(max-width:760px){.veil{background:linear-gradient(180deg,#1e110b 0,#1e110b 12%,rgba(26,12,6,.55) 24%,rgba(26,12,6,.2) 55%,rgba(26,12,6,.25) 74%,#1e110b 86%,#1e110b 100%)}}
 
 /* nav */
-nav{position:sticky;top:0;z-index:20;background:rgba(30,15,9,.78);border-top:3px solid var(--red);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.08)}
+nav{position:sticky;top:0;z-index:20;background:rgba(30,15,9,.94);border-top:3px solid var(--red);border-bottom:1px solid rgba(255,255,255,.08)}
 nav .wrap{display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px);max-width:none}
 nav .logo{font:30px "Caveat Brush",cursive;color:var(--cheese);text-decoration:none;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:420px){nav .logo{font-size:21px}nav .wrap{gap:10px}}
@@ -326,7 +326,7 @@ const CONFIG = {
     ordem: "desmontar",   // "desmontar": começa assada e desmonta ao descer; "montar": o contrário
     etapas: ["img/fundo-1-massa.jpg","img/fundo-2-molho.jpg","img/fundo-3-queijo.jpg","img/fundo-4-recheio.jpg","img/fundo-5-assada.jpg"],
     etapasCelular: ["img/fundo-1-massa-cel.jpg","img/fundo-2-molho-cel.jpg","img/fundo-3-queijo-cel.jpg","img/fundo-4-recheio-cel.jpg","img/fundo-5-assada-cel.jpg"],
-    frente: "img/fundo-frente-farinha.jpg"     // partículas de farinha sobre preto; anda mais rápido
+    frente: "img/fundo-frente-farinha.webp"     // partículas de farinha sobre preto; anda mais rápido
   },
   // PAINEL DA PIZZARIA (admin.html): banco onde cada pedido também é gravado. Vazio = sem banco.
   supabase: { url: "", chave: "" },
@@ -411,21 +411,32 @@ list.forEach((src, i) => {
   im.src = cel || src; $("frames").appendChild(im);
 });
 if (F.frente) { const fr = $("front"); fr.onload = () => { fr.hidden = false; paint(); }; fr.onerror = () => fr.remove(); fr.src = F.frente; }
-let tick = false;
+let tick = false, maxScroll = 1, lastOp = [], cur = -1, fr = $("front"), fx = $("frames");
+const measure = () => { maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight); };
+measure(); addEventListener("load", measure); if (window.ResizeObserver) new ResizeObserver(measure).observe(document.body);
+const target = () => reduce ? 1 : Math.min(1, Math.max(0, scrollY / maxScroll));
+// a rolagem do mouse anda aos saltos; o fundo segue com suavidade (inércia) para não dar trancos
 function paint(){
   tick = false;
-  const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-  const p = reduce ? 1 : Math.min(1, Math.max(0, scrollY / max));
-  const n = frames.length, pos = Math.min(1, p / 0.6) * Math.max(0, n - 1);
-  frames.forEach((im, i) => { im.style.opacity = i === 0 ? 1 : Math.min(1, Math.max(0, pos - (i - 1))); });
+  const t = target();
+  cur = cur < 0 || reduce ? t : cur + (t - cur) * 0.16;
+  if (Math.abs(t - cur) < 0.0004) cur = t;
+  const p = cur, n = frames.length, pos = Math.min(1, p / 0.6) * Math.max(0, n - 1);
+  frames.forEach((im, i) => {
+    let o = i === 0 ? 1 : Math.min(1, Math.max(0, pos - (i - 1)));
+    if (i < n - 1 && pos - i >= 1) o = 0;          // coberta pela de cima: não precisa pintar
+    o = Math.round(o * 1000) / 1000;
+    if (lastOp[i] !== o) { lastOp[i] = o; im.style.opacity = o; }
+  });
   if (!reduce) {
-    $("frames").style.transform = `translate3d(0,${-p * 5}%,0)`;
-    const fr = $("front"); if (fr) fr.style.transform = `translate3d(0,${-p * 38}%,0)`;
+    fx.style.transform = `translate3d(0,${(-p * 5).toFixed(3)}%,0)`;
+    if (fr) fr.style.transform = `translate3d(0,${(-p * 38).toFixed(3)}%,0)`;
   }
+  if (cur !== t) ask();
 }
 const ask = () => { if (!tick) { tick = true; requestAnimationFrame(paint); } };
 addEventListener("scroll", ask, {passive:true});
-addEventListener("resize", ask);
+addEventListener("resize", () => { measure(); ask(); });
 paint();
 
 /* ---------- carrinho ---------- */

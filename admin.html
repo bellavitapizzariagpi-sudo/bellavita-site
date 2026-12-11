@@ -171,6 +171,8 @@ td input{max-width:110px;padding:6px 8px}
       <h2>Modo de demonstração</h2>
       <p class="note">Sem banco ligado, os pedidos ficam só neste navegador. Pedidos feitos no site, neste mesmo navegador, também aparecem aqui.</p>
       <p style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0"><button type="button" id="demoGen">Criar pedidos de exemplo</button><button type="button" id="demoClr">Apagar pedidos de exemplo</button></p>
+      <p class="note" style="margin-top:12px">Simular situações para testar os alertas:</p>
+      <p style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 0"><button type="button" id="simNovo">Chegar um pedido novo</button><button type="button" id="simFalta">Faltar estoque (catupiry, massa, muçarela)</button><button type="button" id="simAtraso">Atrasar um pedido</button><button type="button" id="simCheio">Encher a cozinha (10 pedidos)</button></p>
     </div>
   </section>
 </main>
@@ -349,11 +351,23 @@ function consumo(p){   // {id: quantidade}
 }
 async function baixar(p, sinal){
   const c = consumo(p);
-  Object.entries(c).forEach(([id, q]) => { const e = E(id); e.qtd = Math.round((e.qtd - sinal*q) * 1000) / 1000; });
+  Object.entries(c).forEach(([id, q]) => { const e = E(id); e.qtd = Math.max(0, Math.round((e.qtd - sinal*q) * 1000) / 1000); });   // estoque não fica negativo
   await Store.gravar("estoque", EST);
 }
 const ideal = e => e.ideal ?? Math.round(e.min * 3 * 100) / 100;
 const roundUp = (q, un) => un === "un" ? Math.ceil(q) : Math.ceil(q * 2) / 2;   // kg arredonda de 0,5 em 0,5
+// o que falta no estoque para fazer este pedido (só antes da baixa)
+// a fila "gasta" o estoque na ordem de prioridade: o pedido que vem depois só conta com o que sobrou
+let FALTA = {};
+function calcFalta(){
+  FALTA = {}; const v = {}; EST.forEach(e => v[e.id] = e.qtd);
+  [...PED].filter(p => !p.baixado && ["novo"].includes(p.status)).sort((a, b) => limite(a) - limite(b)).forEach(p => {
+    const c = consumo(p), f = [];
+    Object.entries(c).forEach(([id, q]) => { if (v[id] < q - 1e-9) f.push({id, nome:E(id).nome, precisa:q, tem:Math.max(0, v[id]), un:E(id).un}); v[id] -= q; });
+    if (f.length) FALTA[p.id] = f;
+  });
+}
+const falta = p => FALTA[p.id] || [];
 const estNivel = e => e.qtd <= e.min ? "low" : e.qtd <= e.min * 1.5 ? "mid" : "";
 const daPara = e => e.por > 0 ? Math.floor(Math.max(0, e.qtd) / e.por) : Infinity;
 
@@ -363,7 +377,11 @@ const NEXT_TXT = p => ({novo:"Aceitar e preparar", preparo:"Foi pro forno", forn
 async function mover(p, st){
   const hist = {...(p.hist || {}), [st]: new Date().toISOString()};
   const campos = {status:st, hist};
-  if (st === "preparo" && !p.baixado) { await baixar(p, +1); campos.baixado = true; }
+  if (st === "preparo" && !p.baixado) {
+    const f = falta(p);
+    if (f.length && !confirm(`Falta no estoque para o pedido #${p.no}:\n` + f.map(x => `• ${x.nome}: precisa ${num(x.precisa, 3)} ${x.un}, tem ${num(x.tem, 3)}`).join("\n") + `\n\nAceitar mesmo assim? (combine a troca com o cliente pelo WhatsApp)`)) return;
+    await baixar(p, +1); campos.baixado = true;
+  }
   if (st === "cancelado" && p.baixado) { await baixar(p, -1); campos.baixado = false; }
   try { await Store.atualizar(p, campos); Object.assign(p, campos); } catch(err) { alert("Não deu para salvar: " + err.message); }
   render(); if ($("ov").classList.contains("open")) openOrd(p.id);
@@ -373,11 +391,13 @@ const msgPara = (p, st) => ({
   preparo: `Olá, ${p.cliente?.nome || ""}! Recebemos seu pedido nº ${p.no} e já estamos preparando. Previsão: ${hhmm(prazo(p))}.`,
   saiu: `Seu pedido nº ${p.no} saiu para entrega! 🍕`,
   pronto: `Seu pedido nº ${p.no} está pronto para retirada no balcão.`,
+  falta: `Olá, ${p.cliente?.nome || ""}! Sobre seu pedido nº ${p.no}: acabou ${falta(p).map(x => x.nome.toLowerCase()).join(", ")}. Podemos trocar por outro ingrediente ou sabor?`,
   atraso: `Olá, ${p.cliente?.nome || ""}. Seu pedido nº ${p.no} vai atrasar um pouco, pedimos desculpas. Já está a caminho em breve.`
 })[st];
 
 /* ---------- desenho ---------- */
 function render(){
+  calcFalta();
   renderAlerts();
   if (tab === "ped") renderBoard();
   if (tab === "est") renderEst();
@@ -394,13 +414,18 @@ function renderAlerts(){
     else if (p.status === "novo" && t - new Date(p.criado) > AJ.novoMax*60000 && t <= limite(p)) txt = `Pedido ${p.no} esperando ser aceito há ${mins(t - new Date(p.criado))} min`;
     else if (p.status === "pronto" && p.entrega) txt = `Pedido ${p.no} pronto e parado: precisa sair agora para não atrasar`;
     else txt = `Pedido ${p.no} precisa ${p.status === "novo" ? "começar" : "avançar"} agora para sair no prazo (${hhmm(prazo(p))})`;
-    out.push({k:"p" + p.id + n, n, txt, id:p.id, ord: n === "bad" ? 0 : 1});
+    out.push({k:"p" + p.id + n, n, txt, id:p.id, ord: n === "bad" ? 0 : 1, esp: /esperando ser aceito/.test(txt)});
   });
+  const sem = PED.filter(p => falta(p).length);
+  if (sem.length === 1) { const p = sem[0], f = falta(p); out.push({k:"f" + p.id, n:"bad", txt:`Pedido ${p.no} sem estoque: falta ${f.map(x => `${x.nome.toLowerCase()} (precisa ${num(x.precisa, 3)} ${x.un}, tem ${num(x.tem, 3)})`).join(", ")}`, id:p.id, ord:.6}); }
+  else if (sem.length > 1) { const it = [...new Set(sem.flatMap(p => falta(p).map(x => x.nome.toLowerCase())))]; out.push({k:"f" + sem.length + it.join(), n:"bad", txt:`${sem.length} pedidos na fila sem estoque suficiente: falta ${it.join(", ")} (${sem.map(p => p.no).join(", ")})`, est:1, ord:.6}); }
   EST.forEach(e => { if (e.qtd <= e.min) out.push({k:"e" + e.id, n: e.qtd <= 0 ? "bad" : "warn", txt:`Estoque baixo: ${e.nome} com ${num(e.qtd)} ${e.un} (mínimo ${num(e.min)} ${e.un})` + (e.por ? ` · dá para ~${daPara(e)} pizzas` : ""), est:1, ord:2}); });
   const w = esperaAgora();
-  if (w > AJ.esperaMax) out.push({k:"cap", n:"warn", txt:`Cozinha cheia: ${filaPizzas()} pizzas na fila, espera estimada de ${w} min para um pedido novo`, ord:1});
+  if (w > AJ.esperaMax) out.push({k:"cap", n:"warn", txt:`Cozinha cheia: ${filaPizzas()} pizzas na fila, espera estimada de ${w} min para um pedido novo`, ord:.5});
   const feitas = doDia().filter(p => p.status !== "cancelado").reduce((s, p) => s + pizzas(p), 0), cap = Math.round(AJ.capHora * AJ.horasDia);
-  if (feitas >= cap * .85) out.push({k:"capd", n: feitas >= cap ? "bad" : "warn", txt:`Capacidade do dia: ${feitas} de ${cap} pizzas`, ord:1});
+  if (feitas >= cap * .85) out.push({k:"capd", n: feitas >= cap ? "bad" : "warn", txt:`Capacidade do dia: ${feitas} de ${cap} pizzas`, ord:.5});
+  const esp = out.filter(a => a.esp);
+  if (esp.length > 2) { out.splice(0, out.length, ...out.filter(a => !a.esp)); out.push({k:"esp" + esp.length, n:"warn", txt:`${esp.length} pedidos novos esperando ser aceitos`, ord:1}); }
   out.sort((a, b) => a.ord - b.ord);
   const novosBad = out.filter(a => a.n === "bad" && !alertKeys.has(a.k));
   if (novosBad.length && !firstLoad) beep(1);
@@ -419,6 +444,7 @@ function card(p, first){
     <ul>${its.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
     <div class="meta"><span>${p.entrega ? `🛵 ${p.km ? num(p.km,1) + " km" : "entrega"}` : "🏠 retirada"}</span><span>entregar até ${hhmm(prazo(p))}</span><span>${quando}</span></div>
     ${p.obs ? `<div class="meta">Obs.: ${esc(p.obs)}</div>` : ""}
+    ${falta(p).length ? `<div class="meta" style="color:#ff8a7a;font-weight:700">⚠ Falta: ${esc(falta(p).map(x => x.nome.toLowerCase()).join(", "))}</div>` : ""}
     <div class="acts"><button type="button" class="${p.status === "novo" ? "red" : "green"}" data-mv="${esc(p.id)}">${NEXT_TXT(p)}</button></div>
   </article>`;
 }
@@ -429,7 +455,7 @@ function renderBoard(){
   const feitas = doDia().filter(p => p.status !== "cancelado").reduce((s, p) => s + pizzas(p), 0), cap = Math.round(AJ.capHora * AJ.horasDia);
   const atras = vis.filter(p => nivel(p) === "bad").length;
   $("kpis").innerHTML = [
-    ["Pizzas na fila", filaPizzas(), `${vis.filter(ativo).length} pedidos em andamento`],
+    ["Pizzas na fila", filaPizzas(), `${vis.filter(ativo).length} pedido${vis.filter(ativo).length === 1 ? "" : "s"} em andamento`],
     ["Espera para pedido novo", esperaAgora() + " min", `forno: ${AJ.capHora} pizzas/hora`],
     ["Atrasados", atras, atras ? "veja os alertas acima" : "nenhum"],
     ["Pizzas hoje", `${feitas} / ${cap}`, `<div class="bar"><span style="width:${Math.min(100, feitas/cap*100)}%;background:${feitas >= cap ? "var(--bad)" : feitas >= cap*.85 ? "var(--warn)" : "var(--ok)"}"></span></div>`]
@@ -456,7 +482,7 @@ function openOrd(id){
     <div class="row">${nx ? `<button type="button" class="red" data-mv="${esc(p.id)}">${NEXT_TXT(p)}</button>` : ""}
       ${p.status !== "cancelado" && p.status !== "entregue" ? `<button type="button" data-cancel="${esc(p.id)}">Cancelar pedido</button>` : ""}</div>
     <div class="row">
-      ${p.cliente?.tel ? `<a class="btn" target="_blank" rel="noopener" href="${waCli(p, msgPara(p, p.status === "novo" ? "preparo" : p.status === "pronto" && !p.entrega ? "pronto" : p.status === "saiu" ? "saiu" : nivel(p) !== "ok" ? "atraso" : "preparo"))}">Mandar mensagem ao cliente</a>` : ""}
+      ${p.cliente?.tel ? `<a class="btn" target="_blank" rel="noopener" href="${waCli(p, msgPara(p, falta(p).length ? "falta" : p.status === "novo" ? "preparo" : p.status === "pronto" && !p.entrega ? "pronto" : p.status === "saiu" ? "saiu" : nivel(p) !== "ok" ? "atraso" : "preparo"))}">Mandar mensagem ao cliente</a>` : ""}
       ${p.entrega && (p.lat || p.endereco) ? `<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(p.lat ? p.lat + "," + p.lon : p.endereco)}">Rota no mapa</a>` : ""}
     </div>
     <h3 style="font-size:22px;margin-top:10px">Linha do tempo</h3>
@@ -492,7 +518,7 @@ function renderDia(){
   const fat = val.reduce((s, p) => s + (+p.total || 0), 0), pz = val.reduce((s, p) => s + pizzas(p), 0);
   const ent = val.filter(p => p.status === "entregue" && p.hist?.entregue), tm = ent.length ? Math.round(ent.reduce((s, p) => s + (new Date(p.hist.entregue) - new Date(p.criado)), 0) / ent.length / 60000) : null;
   const noPrazo = ent.filter(p => new Date(p.hist.entregue).getTime() <= prazo(p)).length;
-  $("dKpis").innerHTML = [["Pedidos", val.length, `${d.length - val.length} cancelados`], ["Faturamento", brl(fat), `ticket médio ${brl(val.length ? fat/val.length : 0)}`], ["Pizzas", pz, `capacidade ${Math.round(AJ.capHora*AJ.horasDia)}`],
+  $("dKpis").innerHTML = [["Pedidos", val.length, `${d.length - val.length} cancelado${d.length - val.length === 1 ? "" : "s"}`], ["Faturamento", brl(fat), `ticket médio ${brl(val.length ? fat/val.length : 0)}`], ["Pizzas", pz, `capacidade ${Math.round(AJ.capHora*AJ.horasDia)}`],
     ["Tempo médio até entregar", tm == null ? "–" : tm + " min", ent.length ? `${noPrazo} de ${ent.length} no prazo` : "nenhum entregue ainda"]].map(([a, b, c]) => `<div class="kpi"><small>${a}</small><b>${b}</b><small>${c}</small></div>`).join("");
   const sab = {}; val.forEach(p => (p.itens || []).filter(i => i.tipo === "pizza").forEach(i => i.sabores.forEach(s => sab[s.nome] = (sab[s.nome] || 0) + i.q / i.sabores.length)));
   const top = Object.entries(sab).sort((a, b) => b[1] - a[1]), mx = top[0]?.[1] || 1;
@@ -572,6 +598,12 @@ $("demoGen").addEventListener("click", () => {
   EST.find(e => e.id === "catupiry").qtd = .8; EST.find(e => e.id === "massa").qtd = 12; Store.gravar("estoque", EST);
   refresh(); go("ped");
 });
+const addDemo = list => { LS.set("pz-pedidos-demo", [...LS.get("pz-pedidos-demo", []), ...list]); refresh(); go("ped"); };
+const novoDemo = (ago = 0, sab = [["Frango c/ catupiry",["Molho","Frango desfiado","Muçarela","Milho","Catupiry","Azeitona","Orégano"]]], borda = "Catupiry") => { const d = new Date(), p2 = x => String(x).padStart(2, "0"); return {id:"demo-" + Math.random().toString(36).slice(2, 8), demo:true, no: p2(d.getDate()) + p2(d.getMonth()+1) + "-" + (1000 + Math.floor(Math.random()*9000)), criado:new Date(now() - ago*60000).toISOString(), status:"novo", hist:{}, baixado:false, cliente:{nome:"Cliente teste", tel:"(63) 99999-0000"}, entrega:true, km:3.5, taxa:7, endereco:"Rua Teste, 10 · Centro, Gurupi", pagamento:"Pix", total:61.98, itens:[{tipo:"pizza", q:1, borda, sabores:sab.map(([nome, ingredientes]) => ({nome, ingredientes, sem:[]}))}]}; };
+$("simNovo").addEventListener("click", () => addDemo([novoDemo()]));
+$("simFalta").addEventListener("click", async () => { E("catupiry").qtd = 0; E("massa").qtd = 2; E("mucarela").qtd = .3; await Store.gravar("estoque", EST); addDemo([novoDemo()]); });
+$("simAtraso").addEventListener("click", () => { const all = LS.get("pz-pedidos-demo", []); const p = all.find(x => ["novo","preparo","forno"].includes(x.status)); if (!p) { addDemo([novoDemo(80)]); return; } p.criado = new Date(new Date(p.criado).getTime() - 60*60000).toISOString(); LS.set("pz-pedidos-demo", all); refresh(); go("ped"); });
+$("simCheio").addEventListener("click", () => addDemo(Array.from({length:10}, (_, i) => { const o = novoDemo(i, [["Calabresa",["Molho","Muçarela","Calabresa","Tomate","Cebola","Azeitona","Orégano"]]], "Sem borda"); o.itens[0].q = 2; return o; })));
 $("demoClr").addEventListener("click", () => { if (!confirm("Apagar os pedidos guardados neste navegador?")) return; LS.set("pz-pedidos-demo", []); EST = EST0.map(x => ({...x})); Store.gravar("estoque", EST); refresh(); });
 }
 </script>
