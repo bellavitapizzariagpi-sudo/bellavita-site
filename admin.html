@@ -570,7 +570,7 @@ function render(){
   if (tab === "est" && !estDirty) renderEst();   // não apaga o que está sendo digitado
   if (tab === "dia") renderDia();
   if (tab === "fin") renderFin();
-  $("alerts").hidden = !["ped","est","dia"].includes(tab);
+  $("alerts").hidden = tab !== "ped";
   const nv = PED.filter(p => p.status === "novo").length, bx = EST.filter(e => estNivel(e) === "low").length;
   $("bd-ped").hidden = !nv; $("bd-ped").textContent = nv; $("bd-est").hidden = !bx; $("bd-est").textContent = bx;
 }
