@@ -348,6 +348,8 @@ const CONFIG = {
     frente: "img/fundo-frente-farinha.webp"     // partículas de farinha sobre preto; anda mais rápido
   },
   // PAINEL DA PIZZARIA (admin.html): banco onde cada pedido também é gravado. Vazio = sem banco.
+  // Use SÓ a chave PUBLICÁVEL do Supabase (sb_publishable_... ou a antiga "anon"). Ela é feita para ficar no site;
+  // quem protege os dados são as regras do banco (docs/supabase.sql). NUNCA coloque a secret / service_role aqui.
   supabase: { url: "", chave: "" },
   // preço de pizza com mais de um sabor: "maior" (cobra o sabor mais caro) ou "media"
   regraPreco: "maior",
@@ -385,6 +387,8 @@ const CONFIG = {
     {id:"cerv", nome:"Cerveja long neck", desc:"Venda para maiores de 18 anos.", preco:9}
   ]
 };
+const chaveSegura = k => !/^sb_secret_/.test(k || "") && !(() => { try { return JSON.parse(atob(String(k).split(".")[1])).role === "service_role"; } catch(e) { return false; } })();
+if (CONFIG.supabase.chave && !chaveSegura(CONFIG.supabase.chave)) { console.error("Chave secreta do Supabase no site! Ignorada. Use a chave publicável."); CONFIG.supabase = {url: "", chave: ""}; }
 /* Cardápio, preços, entrega, Pix e horário editados no painel (admin.html › Configurações)
    valem por cima dos valores acima. Com o banco ligado, vêm do Supabase; sem banco, só no mesmo navegador. */
 (function(){
@@ -707,9 +711,12 @@ function registrar(ent){
       : {tipo: "pizza", q: i.q, preco: unit(i), borda: i.borda || "", obs: i.obs || "", sabores: i.sab.map(x => { const f = FL(x.id); return {nome: f.nome, sem: x.sem || [], add: x.add || [], ingredientes: f.ingredientes.filter(g => !(x.sem || []).includes(g)).concat(x.add || [])}; })})};
   const SB = CONFIG.supabase || {};
   if (SB.url && SB.chave) {
-    const {no, criado, status, hist, ...dados} = ped;
-    fetch(SB.url.replace(/\/$/, "") + "/rest/v1/pedidos", {method: "POST", keepalive: true, headers: {apikey: SB.chave, Authorization: "Bearer " + SB.chave, "Content-Type": "application/json", Prefer: "return=minimal"},
-      body: JSON.stringify({no, status, dados})}).catch(() => {});
+    // o site manda só as ESCOLHAS; preços, frete e total são recalculados no banco (função criar_pedido)
+    const escolhas = {no: ped.no, cliente: ped.cliente, entrega: ent, endereco: ped.endereco, lat: ped.lat, lon: ped.lon, km: ped.km,
+      pagamento: ped.pagamento, troco: ped.troco, pixNome: ped.pixNome, obs: ped.obs,
+      itens: cart.map(i => i.k === "beb" ? {tipo: "bebida", id: i.id, q: i.q} : {tipo: "pizza", q: i.q, borda: i.borda || "", obs: i.obs || "", sabores: i.sab.map(x => ({id: x.id, sem: x.sem || [], add: x.add || []}))})};
+    fetch(SB.url.replace(/\/$/, "") + "/rest/v1/rpc/criar_pedido", {method: "POST", keepalive: true, headers: {apikey: SB.chave, Authorization: "Bearer " + SB.chave, "Content-Type": "application/json"},
+      body: JSON.stringify({p: escolhas})}).catch(() => {});
   } else {
     // sem banco: guarda só neste navegador, para testar o painel (admin.html) no mesmo aparelho
     try { const k = "pz-pedidos-demo", all = JSON.parse(localStorage.getItem(k) || "[]"); if (!all.some(p => p.no === ped.no)) { all.push({...ped, id: "loc-" + ped.no}); localStorage.setItem(k, JSON.stringify(all.slice(-200))); } } catch(e) {}

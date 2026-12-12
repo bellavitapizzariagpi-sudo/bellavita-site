@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Painel · Bella Vita Pizzaria</title>
+<meta name="robots" content="noindex, nofollow">
 <meta name="claude:search" content="Painel interno de uma pizzaria para acompanhar pedidos em tempo real: fila na ordem em que cada pedido deve ser feito, alertas de atraso na entrega, capacidade do forno no dia, controle de estoque por ingrediente com baixa automática e alerta de estoque baixo, e resumo do dia.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -313,7 +314,9 @@ td input{max-width:110px;padding:6px 8px}
 /* ================= CONFIGURAÇÃO ================= */
 // Banco de dados (Supabase). Vazio = modo de demonstração, só neste navegador.
 // Os mesmos valores vão no index.html (CONFIG.supabase) para o site gravar os pedidos.
-const SUPABASE = { url: "", chave: "" };
+const SUPABASE = { url: "", chave: "" };   // só a chave PUBLICÁVEL (sb_publishable_... / anon). NUNCA a secret / service_role.
+const chaveSegura = k => !/^sb_secret_/.test(k || "") && !(() => { try { return JSON.parse(atob(String(k).split(".")[1])).role === "service_role"; } catch(e) { return false; } })();
+if (SUPABASE.chave && !chaveSegura(SUPABASE.chave)) { alert("Chave secreta do Supabase colocada no painel. Ela foi ignorada: use a chave publicável."); SUPABASE.url = ""; SUPABASE.chave = ""; }
 const PIN_DEMO = "1234";   // senha do modo de demonstração (não é segura: é só para testar)
 const NOME = "Bella Vita Pizzaria";
 /* ================================================= */
@@ -414,7 +417,7 @@ async function start(){
   $("demoBox").hidden = online;
   try { AJ = {...AJ0, ...(await Store.ler("ajustes", {}))}; const e = await Store.ler("estoque", null); if (e && e.length) EST = e; } catch(err) {}
   EST.forEach(x => { if (x.custo == null) x.custo = CUSTO0[x.id] ?? 0; });
-  carregarCardapio();
+  await carregarCardapio();
   // demonstração: se ainda não há pedidos (ou o link tem ?exemplos), já abre com exemplos
   if (!online && (!LS.get("pz-pedidos-demo", []).length || /[?&]exemplos/.test(location.search))) { $("demoGen").click(); history.replaceState(null, "", location.pathname); }
   await refresh();
@@ -551,6 +554,7 @@ function renderAlerts(){
   const sem = PED.filter(p => falta(p).length);
   if (sem.length === 1) { const p = sem[0], f = falta(p); out.push({k:"f" + p.id, n:"bad", txt:`Pedido ${p.no} sem estoque: falta ${f.map(x => `${x.nome.toLowerCase()} (precisa ${num(x.precisa, 3)} ${x.un}, tem ${num(x.tem, 3)})`).join(", ")}`, id:p.id, ord:.6}); }
   else if (sem.length > 1) { const it = [...new Set(sem.flatMap(p => falta(p).map(x => x.nome.toLowerCase())))]; out.push({k:"f" + sem.length + it.join(), n:"bad", txt:`${sem.length} pedidos na fila sem estoque suficiente: falta ${it.join(", ")} (${sem.map(p => p.no).join(", ")})`, est:1, ord:.6}); }
+  PED.filter(p => ["novo","preparo","forno","pronto","saiu"].includes(p.status) && !conferir(p).ok).forEach(p => { const c = conferir(p); out.push({k:"v" + p.id, n:"bad", txt:`Pedido ${p.no} com VALOR DIFERENTE do cardápio: cobrado ${brl(c.cobrado)}, o certo é ${brl(c.esperado)}${c.prob.length ? " (item fora do cardápio: " + c.prob.join(", ") + ")" : ""}. Confira antes de aceitar.`, id:p.id, ord:.1}); });
   EST.forEach(e => { if (e.qtd <= e.min) out.push({k:"e" + e.id, n: e.qtd <= 0 ? "bad" : "warn", txt:`Estoque baixo: ${e.nome} com ${num(e.qtd)} ${e.un} (mínimo ${num(e.min)} ${e.un})` + (e.por ? ` · dá para ~${daPara(e)} pizzas` : ""), est:1, ord:2}); });
   const w = esperaAgora();
   if (w > AJ.esperaMax) out.push({k:"cap", n:"warn", txt:`Cozinha cheia: ${filaPizzas()} pizzas na fila, espera estimada de ${w} min para um pedido novo`, ord:.5});
@@ -578,6 +582,7 @@ function card(p, first){
     <div class="top"><span class="no">${first ? `<span class="first">FAZER 1º</span>` : ""}#${esc(p.no)}</span><span class="t" title="Tempo desde o pedido">${idade} min</span></div>
     <ul>${its.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
     ${semHTML(p)}
+    ${conferir(p).ok ? "" : `<div class="sem" style="background:#7a0c10;margin:6px 0"><b>⚠ Valor não confere</b><small>cobrado ${brl(conferir(p).cobrado)} · certo ${brl(conferir(p).esperado)}</small></div>`}
     <div class="meta"><span>${p.entrega ? `🛵 ${p.km ? num(p.km,1) + " km" : "entrega"}` : "🏠 retirada"}</span><span>entregar até ${hhmm(prazo(p))}</span><span>${quando}</span></div>
     ${p.obs ? `<div class="meta">Obs.: ${esc(p.obs)}</div>` : ""}
     ${falta(p).length ? `<div class="meta" style="color:#ff8a7a;font-weight:700">⚠ Falta: ${esc(falta(p).map(x => x.nome.toLowerCase()).join(", "))}</div>` : ""}
@@ -612,7 +617,7 @@ function openOrd(id){
     <dl><dt>Cliente</dt><dd>${esc(p.cliente?.nome)}</dd><dt>WhatsApp</dt><dd>${esc(p.cliente?.tel)}</dd>
       <dt>Recebe</dt><dd>${p.entrega ? `Entrega${p.km ? ` · ${num(p.km,1)} km` : ""}<br>${esc(p.endereco || "")}` : "Retira no balcão"}</dd>
       <dt>Pagamento</dt><dd>${esc(p.pagamento || "")}${p.troco ? ` · troco p/ ${esc(p.troco)}` : ""}${p.pixNome ? `<br><b>Pix em nome de: ${esc(p.pixNome)}</b>` : ""}</dd>
-      <dt>Total</dt><dd><b>${brl(p.total)}</b>${p.taxa ? ` (entrega ${brl(p.taxa)})` : ""}</dd>${p.obs ? `<dt>Obs.</dt><dd>${esc(p.obs)}</dd>` : ""}</dl>
+      <dt>Total</dt><dd><b>${brl(p.total)}</b>${p.taxa ? ` (entrega ${brl(p.taxa)})` : ""}${p.freteACombinar ? " · entrega a combinar" : ""}${(k => k.servidor ? `<br><small class="note">✓ valor calculado pelo sistema</small>` : k.ok ? "" : `<br><b style="color:#ff8a7a">⚠ Pelo cardápio o certo é ${brl(k.esperado)}. Confira com o cliente antes de aceitar.</b>`)(conferir(p))}</dd>${p.obs ? `<dt>Obs.</dt><dd>${esc(p.obs)}</dd>` : ""}</dl>
     ${semList(p).length ? `<div style="border:2px dashed #e5484d;border-radius:12px;padding:10px 12px;margin:10px 0;background:rgba(229,72,77,.1)"><b style="color:#ff8a7a">ATENÇÃO: NÃO COLOCAR</b>${semHTML(p, true)}</div>` : ""}
     <h3 style="font-size:24px;margin-top:8px">Itens</h3>
     <ul>${(p.itens || []).map(i => i.tipo === "pizza" ? `<li>${i.q}× Pizza ${i.sabores.length > 1 ? "meio a meio" : ""}<ul>${i.sabores.map(s => `<li>${i.sabores.length > 1 ? "½ " : ""}${esc(s.nome)}${s.sem?.length ? ` <i>sem ${esc(s.sem.join(", ").toLowerCase())}</i>` : ""}</li>`).join("")}${i.borda && slug(i.borda) !== "sem-borda" ? `<li>Borda ${esc(i.borda)}</li>` : ""}${i.obs ? `<li>Obs.: ${esc(i.obs)}</li>` : ""}</ul></li>` : `<li>${i.q}× ${esc(i.nome)}</li>`).join("")}</ul>
@@ -666,8 +671,28 @@ function normCard(x){
   const c = JSON.parse(JSON.stringify(x || {}));
   return {sabores: (c.sabores || []).map(s => ({tipo: "salgada", cat: "Tradicionais", cor: "#b0502a", ativo: true, ingredientes: [], ...s})),
     bordas: (c.bordas || []).map(b => ({ativo: true, ...b})), bebidas: (c.bebidas || []).map(b => ({ativo: true, desc: "", ...b})),
-    frete: {taxaFixa: 7, porKm: 1, maxKm: 15, ...(c.frete ? {taxaFixa: c.frete.taxaFixa, porKm: c.frete.porKm, maxKm: c.frete.maxKm} : {})},
+    frete: {taxaFixa: 7, porKm: 1, maxKm: 15, ...(c.frete ? {taxaFixa: c.frete.taxaFixa, porKm: c.frete.porKm, maxKm: c.frete.maxKm} : {}), origem: c.frete?.origem || CARD_BASE?.frete?.origem || null},
     pix: {chave: "", tipoTexto: "", recebedor: NOME, cidade: "", ...(c.pix || {})}, horario: c.horario || [null, null, null, null, null, null, null]};
+}
+/* ---------- conferência de preço: recalcula o pedido pelo cardápio e compara com o valor cobrado ---------- */
+function esperado(p){
+  if (!CARD) return null;
+  let sub = 0; const prob = [];
+  const achar = (L, nome) => L.find(x => x.nome === nome);
+  (p.itens || []).forEach(i => {
+    if (i.tipo === "bebida") { const b = achar(CARD.bebidas, i.nome); if (!b) prob.push(i.nome); sub += (b?.preco || 0) * i.q; return; }
+    const ps = (i.sabores || []).map(s => { const f = achar(CARD.sabores, s.nome); if (!f) prob.push(s.nome); return f?.preco || 0; });
+    const bd = i.borda && slug(i.borda) !== "sem-borda" ? achar(CARD.bordas, i.borda) : null; if (i.borda && slug(i.borda) !== "sem-borda" && !bd) prob.push("borda " + i.borda);
+    sub += (Math.max(0, ...ps) + (bd?.preco || 0)) * i.q;
+  });
+  const F = CARD.frete, taxa = p.entrega && p.km != null && !p.freteACombinar ? (p.km > F.maxKm ? 0 : F.taxaFixa + F.porKm * Math.round(p.km * 10) / 10) : (+p.taxa || 0);
+  return {sub: Math.round(sub * 100) / 100, taxa: Math.round(taxa * 100) / 100, total: Math.round((sub + taxa) * 100) / 100, prob};
+}
+function conferir(p){
+  if (p.calculadoNoServidor) return {ok: true, servidor: true};
+  const e = esperado(p); if (!e) return {ok: true};
+  const ok = !e.prob.length && Math.abs((+p.total || 0) - e.total) < .05;
+  return {ok, esperado: e.total, cobrado: +p.total || 0, prob: e.prob};
 }
 const custoDe = c => Object.entries(c).reduce((s, [id, q]) => s + q * (E(id)?.custo || 0), 0);
 function fin(p){
@@ -896,8 +921,8 @@ $("demoGen").addEventListener("click", () => {
   const sab = (k, sem = []) => ({nome:S[k][0], ingredientes:S[k][1].filter(g => !sem.includes(g)), sem});
   const d = new Date(), p2 = x => String(x).padStart(2, "0"), base = p2(d.getDate()) + p2(d.getMonth()+1);
   const mk = (ago, st, itens, ent, km, extra = {}) => { const c = new Date(now() - ago*60000); const hist = {}; const fl = ["preparo","forno","pronto","saiu","entregue"]; const idx = fl.indexOf(st); fl.slice(0, idx + 1).forEach((s, i) => { if (!ent && s === "saiu") return; hist[s] = new Date(c.getTime() + (i+1) * Math.min(ago/(idx+2), 12) * 60000).toISOString(); });
-    const total = itens.reduce((s, i) => s + (i.tipo === "pizza" ? 54.99 : 14) * i.q, 0) + (ent ? 7 + (km || 0) : 0);
-    return {id:"demo-" + Math.random().toString(36).slice(2, 8), demo:true, no: base + "-" + (1000 + Math.floor(Math.random()*9000)), criado:c.toISOString(), status:st, hist, baixado: st !== "novo", ...(N => ({cliente:{nome:N, tel:"(63) 99999-0000"}, pixNome: N + " Pereira da Silva"}))(nomes[Math.floor(Math.random()*nomes.length)]), entrega:ent, km, taxa: ent ? Math.round((7 + (km || 0))*100)/100 : 0, endereco: ent ? "Rua Exemplo, 100 · Centro, Gurupi" : "", pagamento:"Pix", total:Math.round(total*100)/100, itens, ...extra}; };
+    const ee = esperado({itens, entrega: ent, km}) || {total: 0, taxa: 0}, total = ee.total;
+    return {id:"demo-" + Math.random().toString(36).slice(2, 8), demo:true, no: base + "-" + (1000 + Math.floor(Math.random()*9000)), criado:c.toISOString(), status:st, hist, baixado: st !== "novo", ...(N => ({cliente:{nome:N, tel:"(63) 99999-0000"}, pixNome: N + " Pereira da Silva"}))(nomes[Math.floor(Math.random()*nomes.length)]), entrega:ent, km, taxa: ee.taxa, endereco: ent ? "Rua Exemplo, 100 · Centro, Gurupi" : "", pagamento:"Pix", total:Math.round(total*100)/100, itens, ...extra}; };
   const pz = (q, ...ks) => ({tipo:"pizza", q, sabores:ks.map(k => sab(k)), borda:"Sem borda"});
   const ex = [
     mk(95, "entregue", [pz(1,0,1)], true, 3.2), mk(70, "entregue", [pz(2,4), {tipo:"bebida", nome:"Refrigerante 2 L", q:1}], false, 0),
@@ -905,16 +930,19 @@ $("demoGen").addEventListener("click", () => {
     mk(22, "preparo", [{tipo:"pizza", q:2, borda:"Sem borda", sabores:[sab(0, ["Tomate"])]}, {tipo:"bebida", nome:"Refrigerante lata", q:2}], true, 4.0), mk(9, "novo", [{tipo:"pizza", q:1, borda:"Sem borda", sabores:[sab(5, ["Cebola"]), sab(3, ["Azeitona","Cebola"])]}], true, 7.8, {obs:"Interfone quebrado"}),
     mk(5, "novo", [{tipo:"pizza", q:1, borda:"Sem borda", sabores:[sab(2, ["Milho"])]}], false, 0), mk(1, "novo", [{...pz(1,4), borda:"Catupiry"}], true, 1.4)
   ];
+  // exemplo de pedido com valor mexido (cliente alterou o preço): o painel avisa
+  const mx = mk(3, "novo", [{tipo:"pizza", q:2, borda:"Cream cheese", sabores:[sab(3)]}], true, 2.6, {obs:"Exemplo: valor alterado pelo cliente"}); mx.total = 29.90; ex.push(mx);
   LS.set("pz-pedidos-demo", [...LS.get("pz-pedidos-demo", []).filter(p => !p.demo), ...ex]);
   EST.find(e => e.id === "catupiry").qtd = .8; EST.find(e => e.id === "massa").qtd = 12; Store.gravar("estoque", EST);
   refresh(); go("ped");
 });
 const addDemo = list => { LS.set("pz-pedidos-demo", [...LS.get("pz-pedidos-demo", []), ...list]); refresh(); go("ped"); };
-const novoDemo = (ago = 0, sab = [["Frango c/ catupiry",["Molho","Frango desfiado","Muçarela","Milho","Catupiry","Azeitona","Orégano"]]], borda = "Catupiry") => { const d = new Date(), p2 = x => String(x).padStart(2, "0"); return {id:"demo-" + Math.random().toString(36).slice(2, 8), demo:true, no: p2(d.getDate()) + p2(d.getMonth()+1) + "-" + (1000 + Math.floor(Math.random()*9000)), criado:new Date(now() - ago*60000).toISOString(), status:"novo", hist:{}, baixado:false, cliente:{nome:"Cliente teste", tel:"(63) 99999-0000"}, entrega:true, km:3.5, taxa:7, endereco:"Rua Teste, 10 · Centro, Gurupi", pagamento:"Pix", total:61.98, itens:[{tipo:"pizza", q:1, borda, sabores:sab.map(([nome, ingredientes]) => ({nome, ingredientes, sem:[]}))}]}; };
-$("simNovo").addEventListener("click", () => addDemo([novoDemo()]));
-$("simFalta").addEventListener("click", async () => { E("catupiry").qtd = 0; E("massa").qtd = 2; E("mucarela").qtd = .3; await Store.gravar("estoque", EST); addDemo([novoDemo()]); });
-$("simAtraso").addEventListener("click", () => { const all = LS.get("pz-pedidos-demo", []); const p = all.find(x => ["novo","preparo","forno"].includes(x.status)); if (!p) { addDemo([novoDemo(80)]); return; } p.criado = new Date(new Date(p.criado).getTime() - 60*60000).toISOString(); LS.set("pz-pedidos-demo", all); refresh(); go("ped"); });
-$("simCheio").addEventListener("click", () => addDemo(Array.from({length:10}, (_, i) => { const o = novoDemo(i, [["Calabresa",["Molho","Muçarela","Calabresa","Tomate","Cebola","Azeitona","Orégano"]]], "Sem borda"); o.itens[0].q = 2; return o; })));
+const novoDemo = (ago = 0, sab = [["Frango c/ catupiry",["Molho","Frango desfiado","Muçarela","Milho","Catupiry","Azeitona","Orégano"]]], borda = "Catupiry") => { const d = new Date(), p2 = x => String(x).padStart(2, "0"); return {id:"demo-" + Math.random().toString(36).slice(2, 8), demo:true, no: p2(d.getDate()) + p2(d.getMonth()+1) + "-" + (1000 + Math.floor(Math.random()*9000)), criado:new Date(now() - ago*60000).toISOString(), status:"novo", hist:{}, baixado:false, cliente:{nome:"Cliente teste", tel:"(63) 99999-0000"}, entrega:true, km:3.5, taxa:7, endereco:"Rua Teste, 10 · Centro, Gurupi", pagamento:"Pix", total:0, itens:[{tipo:"pizza", q:1, borda, sabores:sab.map(([nome, ingredientes]) => ({nome, ingredientes, sem:[]}))}]}; };
+const novoDemoOk = (...a) => { const o = novoDemo(...a); const e = esperado(o); if (e) { o.total = e.total; o.taxa = e.taxa; } return o; };
+$("simNovo").addEventListener("click", () => addDemo([novoDemoOk()]));
+$("simFalta").addEventListener("click", async () => { E("catupiry").qtd = 0; E("massa").qtd = 2; E("mucarela").qtd = .3; await Store.gravar("estoque", EST); addDemo([novoDemoOk()]); });
+$("simAtraso").addEventListener("click", () => { const all = LS.get("pz-pedidos-demo", []); const p = all.find(x => ["novo","preparo","forno"].includes(x.status)); if (!p) { addDemo([novoDemoOk(80)]); return; } p.criado = new Date(new Date(p.criado).getTime() - 60*60000).toISOString(); LS.set("pz-pedidos-demo", all); refresh(); go("ped"); });
+$("simCheio").addEventListener("click", () => addDemo(Array.from({length:10}, (_, i) => { const o = novoDemoOk(i, [["Calabresa",["Molho","Muçarela","Calabresa","Tomate","Cebola","Azeitona","Orégano"]]], "Sem borda"); o.itens[0].q = 2; const e = esperado(o); if (e) o.total = e.total; return o; })));
 $("demoClr").addEventListener("click", () => { if (!confirm("Apagar os pedidos guardados neste navegador?")) return; LS.set("pz-pedidos-demo", []); EST = EST0.map(x => ({...x})); Store.gravar("estoque", EST); refresh(); });
 }
 </script>
