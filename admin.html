@@ -146,7 +146,39 @@ td input{max-width:110px;padding:6px 8px}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .form label{display:grid;gap:4px;font-weight:600;font-size:14px}
 .form small{font-weight:400;color:var(--soft)}
-.scroll{overflow-x:auto}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+input.bad{border-color:var(--bad)!important;background:#3a1210!important;box-shadow:0 0 0 2px rgba(229,72,77,.35)}
+.errbox{background:rgba(229,72,77,.14);border:1px solid var(--bad);border-radius:12px;padding:10px 14px;margin:10px 0}
+.errbox b{color:#ff8a7a}.errbox ul{margin:6px 0 0;padding-left:18px}.errbox li{cursor:pointer;text-decoration:underline dotted}
+.okbox{background:rgba(47,154,74,.16);border:1px solid var(--ok);border-radius:12px;padding:10px 14px;margin:10px 0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);z-index:60;max-width:min(92vw,560px);background:var(--ok);color:#fff;font-weight:700;border-radius:12px;padding:12px 18px;box-shadow:0 8px 24px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:.25s}
+#toast.bad{background:var(--bad)}#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:760px){#toast{bottom:86px}}
+.draft{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:rgba(232,164,23,.14);border:1px solid var(--warn);border-radius:12px;padding:10px 14px;margin:14px 0 0;font-weight:600}
+.draft span{margin-right:auto}
+/* indicador de "tem mais para o lado" */
+.hsw{position:relative}
+.hsw::before,.hsw::after{content:"";position:absolute;top:0;bottom:0;width:42px;pointer-events:none;opacity:0;transition:opacity .2s;z-index:3}
+.hsw::before{left:0;background:linear-gradient(to right,rgba(20,10,6,.95),transparent)}
+.hsw::after{right:0;background:linear-gradient(to left,rgba(20,10,6,.95),transparent)}
+.hsw.can-l::before,.hsw.can-r::after{opacity:1}
+.hsr{position:absolute;top:0;bottom:0;width:40px;z-index:4;pointer-events:none}
+.hsr.l{left:2px}.hsr.r{right:2px}
+.hsb{position:sticky;top:calc(50vh - 18px);margin-top:6px;width:36px;height:36px;min-height:0;padding:0;border-radius:50%;background:var(--red);color:#fff;font-size:24px;line-height:1;box-shadow:0 2px 10px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .2s}
+.hsw.can-l .hsb.l,.hsw.can-r .hsb.r{opacity:.95;pointer-events:auto}
+.hsh{position:absolute;top:10px;right:46px;z-index:4;background:var(--cream);color:var(--deep);font:700 12px Inter,sans-serif;border-radius:99px;padding:4px 10px;pointer-events:none;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.5);opacity:0;transition:opacity .3s}
+.hsw.can-r:not(.moved) .hsh{opacity:1;animation:nudge 1.4s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(6px)}}
+.hsw.nav .hsh{display:none}
+.hsw.nav .hsb{position:static;margin-top:9px;width:30px;height:30px;font-size:20px}
+.hsw.board-w .hsh{top:12px}
+@media(max-width:760px){
+  #cSab th:nth-child(1),#cSab td:nth-child(1){position:sticky;left:0;z-index:2;background:#21110a;width:40px;min-width:40px}
+  #cSab th:nth-child(2),#cSab td:nth-child(2){position:sticky;left:40px;z-index:2;background:#21110a;box-shadow:6px 0 8px -6px rgba(0,0,0,.8)}
+  #cSab td:nth-child(2) input{min-width:120px!important;width:130px}
+  #eTab th:nth-child(1),#eTab td:nth-child(1),#cCom th:nth-child(1),#cCom td:nth-child(1),#fCard th:nth-child(1),#fCard td:nth-child(1),#cBeb td:nth-child(2),#cBor td:nth-child(2){position:sticky;left:0;z-index:2;background:#21110a;box-shadow:6px 0 8px -6px rgba(0,0,0,.8)}
+  #eTab tr.low td:nth-child(1){background:#3a1612}#eTab tr.mid td:nth-child(1){background:#2f1d0c}
+}
 /* detalhe */
 .ov{position:fixed;inset:0;background:rgba(10,5,3,.72);z-index:30;display:none;justify-content:flex-end}
 .ov.open{display:flex}
@@ -189,6 +221,7 @@ td input{max-width:110px;padding:6px 8px}
 </div></nav></header>
 
 <main class="wrap">
+  <div class="draft" id="draftBox" hidden><span id="draftTxt"></span><button type="button" id="draftOk" class="green">Recuperar</button><button type="button" id="draftNo">Descartar</button></div>
   <div class="alerts" id="alerts" aria-live="polite"></div>
 
   <section id="t-ped">
@@ -205,6 +238,8 @@ td input{max-width:110px;padding:6px 8px}
       </div>
       <p class="note">A baixa é automática quando o pedido entra em preparo (meio a meio baixa metade da porção de cada sabor; ingrediente que o cliente tirou não baixa). Se o pedido for cancelado depois, o estoque volta. Para registrar uma compra, some no campo "Entrada".</p>
       <div class="scroll"><table id="eTab"></table></div>
+      <div class="savebar" id="estBar" hidden><b>Alterações no estoque não salvas</b><button type="button" id="estUndo">Descartar</button><button type="button" class="green" id="estSave2">Salvar estoque</button></div>
+      <div id="estMsg"></div>
     </div>
   </section>
 
@@ -255,9 +290,9 @@ td input{max-width:110px;padding:6px 8px}
         <div class="cs" data-cs="entrega" hidden>
           <div class="grid2">
             <div class="panel"><h2>O cliente paga</h2><p class="note">Aparece no site e é calculado pela distância de carro.</p>
-              <div class="form"><label>Valor fixo por entrega (R$)<input data-fr="taxaFixa" type="number" step="any" inputmode="decimal"></label><label>Por km rodado (R$)<input data-fr="porKm" type="number" step="any" inputmode="decimal"></label><label>Distância máxima (km) <small>acima disso: a combinar</small><input data-fr="maxKm" type="number" step="any" inputmode="decimal"></label></div></div>
+              <div class="form"><label>Valor fixo por entrega (R$)<input data-fr="taxaFixa" data-num type="text" inputmode="decimal" autocomplete="off"></label><label>Por km rodado (R$)<input data-fr="porKm" data-num type="text" inputmode="decimal" autocomplete="off"></label><label>Distância máxima (km) <small>acima disso: a combinar</small><input data-fr="maxKm" data-num type="text" inputmode="decimal" autocomplete="off"></label></div></div>
             <div class="panel"><h2>Custa para a loja</h2><p class="note">Motoboy, combustível. Muda quando muda o acordo com o entregador.</p>
-              <div class="form"><label>Valor fixo por entrega (R$)<input data-aj="motoFixo" type="number" step="any" inputmode="decimal"></label><label>Por km rodado (R$)<input data-aj="motoKm" type="number" step="any" inputmode="decimal"></label></div></div>
+              <div class="form"><label>Valor fixo por entrega (R$)<input data-aj="motoFixo" data-num type="text" inputmode="decimal" autocomplete="off"></label><label>Por km rodado (R$)<input data-aj="motoKm" data-num type="text" inputmode="decimal" autocomplete="off"></label></div></div>
           </div>
           <div class="panel"><h2>Simulação</h2><div class="scroll" id="frEx"></div></div>
         </div>
@@ -266,7 +301,7 @@ td input{max-width:110px;padding:6px 8px}
         </div>
         <div class="cs" data-cs="margem" hidden>
           <div class="panel"><h2>Margem e taxas</h2><p class="note">A margem desejada serve para sugerir preços no cardápio e para colorir o Financeiro (verde: atingiu a meta).</p>
-            <div class="form"><label>Margem de lucro desejada (%) <small>sobre o preço de venda</small><input data-aj="margemAlvo" type="number" step="any" inputmode="decimal"></label><label>Gás e energia por pizza (R$)<input data-aj="gasPizza" type="number" step="any" inputmode="decimal"></label><label>Taxa da maquininha (%) <small>só pedidos no cartão</small><input data-aj="cartaoPct" type="number" step="any" inputmode="decimal"></label></div>
+            <div class="form"><label>Margem de lucro desejada (%) <small>sobre o preço de venda</small><input data-aj="margemAlvo" data-num type="text" inputmode="decimal" autocomplete="off"></label><label>Gás e energia por pizza (R$)<input data-aj="gasPizza" data-num type="text" inputmode="decimal" autocomplete="off"></label><label>Taxa da maquininha (%) <small>só pedidos no cartão</small><input data-aj="cartaoPct" data-num type="text" inputmode="decimal" autocomplete="off"></label></div>
             <p class="note" id="mgEx" style="margin-top:12px"></p></div>
         </div>
         <div class="cs" data-cs="loja" hidden>
@@ -288,7 +323,7 @@ td input{max-width:110px;padding:6px 8px}
     </div>
         </div>
         <div class="savebar" id="cfgBar" hidden><b>Alterações não salvas</b><button type="button" id="cfgUndo">Descartar</button><button type="button" class="green" id="cfgSave">Salvar alterações</button></div>
-        <p class="note" id="cfgMsg" style="margin:10px 0"></p>
+        <div id="cfgMsg"></div>
       </div>
     </div>
   </section>
@@ -307,6 +342,7 @@ td input{max-width:110px;padding:6px 8px}
   </div>
   <p class="note" id="lMsg" aria-live="polite"></p>
 </div></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <div class="ov" id="ov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="oTitle"><div id="oBody"></div></div></div>
 
 <script>
@@ -417,7 +453,7 @@ async function start(){
   $("demoBox").hidden = online;
   try { AJ = {...AJ0, ...(await Store.ler("ajustes", {}))}; const e = await Store.ler("estoque", null); if (e && e.length) EST = e; } catch(err) {}
   EST.forEach(x => { if (x.custo == null) x.custo = CUSTO0[x.id] ?? 0; });
-  await carregarCardapio();
+  await carregarCardapio(); oferecerRascunho();
   // demonstração: se ainda não há pedidos (ou o link tem ?exemplos), já abre com exemplos
   if (!online && (!LS.get("pz-pedidos-demo", []).length || /[?&]exemplos/.test(location.search))) { $("demoGen").click(); history.replaceState(null, "", location.pathname); }
   await refresh();
@@ -482,8 +518,8 @@ function consumo(p){   // {id: quantidade}
 }
 async function baixar(p, sinal){
   const c = consumo(p);
-  Object.entries(c).forEach(([id, q]) => { const e = E(id); e.qtd = Math.max(0, Math.round((e.qtd - sinal*q) * 1000) / 1000); });   // estoque não fica negativo
-  await Store.gravar("estoque", EST);
+  try { await mexerEstoque((L, G) => Object.entries(c).forEach(([id, q]) => { const e = G(id); if (e) e.qtd = Math.max(0, Math.round((e.qtd - sinal*q) * 1000) / 1000); })); }   // estoque não fica negativo
+  catch(err) { toast("Atenção: não consegui atualizar o estoque desse pedido. Confira a internet.", false); throw err; }
 }
 const ideal = e => e.ideal ?? Math.round(e.min * 3 * 100) / 100;
 const roundUp = (q, un) => un === "un" ? Math.ceil(q) : Math.ceil(q * 2) / 2;   // kg arredonda de 0,5 em 0,5
@@ -531,7 +567,7 @@ function render(){
   calcFalta();
   renderAlerts();
   if (tab === "ped") renderBoard();
-  if (tab === "est") renderEst();
+  if (tab === "est" && !estDirty) renderEst();   // não apaga o que está sendo digitado
   if (tab === "dia") renderDia();
   if (tab === "fin") renderFin();
   $("alerts").hidden = !["ped","est","dia"].includes(tab);
@@ -638,25 +674,35 @@ function renderEst(){
   $("eTab").innerHTML = `<tr><th>Item</th><th>Tem agora</th><th>Entrada</th><th>Mínimo</th><th>Ideal</th><th>Porção por pizza</th><th>Custo (R$/kg ou un)</th><th>Dá para</th><th></th></tr>` + rows.map(e => `
     <tr class="${estNivel(e)}" data-e="${esc(e.id)}"><td><b>${esc(e.nome)}</b> <small class="note">${esc(e.un)}</small></td>
     <td>${num(e.qtd, 3)} ${esc(e.un)} ${estNivel(e) === "low" ? `<span class="pill bad">baixo</span>` : estNivel(e) === "mid" ? `<span class="pill warn">atenção</span>` : ""}</td>
-    <td><input type="number" step="any" inputmode="decimal" data-f="in" placeholder="+ compra" aria-label="Entrada de ${esc(e.nome)}"></td>
-    <td><input type="number" step="any" inputmode="decimal" data-f="min" value="${e.min}" aria-label="Mínimo de ${esc(e.nome)}"></td>
-    <td><input type="number" step="any" inputmode="decimal" data-f="ideal" value="${ideal(e)}" aria-label="Estoque ideal de ${esc(e.nome)}"></td>
-    <td><input type="number" step="any" inputmode="decimal" data-f="por" value="${e.por}" aria-label="Porção de ${esc(e.nome)}"></td>
-    <td><input type="number" step="any" inputmode="decimal" data-f="custo" value="${e.custo ?? 0}" aria-label="Custo de ${esc(e.nome)}"></td>
+    <td><input type="text" inputmode="decimal" autocomplete="off" data-f="in" placeholder="+ compra" aria-label="Entrada de ${esc(e.nome)}"></td>
+    <td><input type="text" inputmode="decimal" autocomplete="off" data-f="min" value="${fmt(e.min)}" aria-label="Mínimo de ${esc(e.nome)}"></td>
+    <td><input type="text" inputmode="decimal" autocomplete="off" data-f="ideal" value="${fmt(ideal(e))}" aria-label="Estoque ideal de ${esc(e.nome)}"></td>
+    <td><input type="text" inputmode="decimal" autocomplete="off" data-f="por" value="${fmt(e.por)}" aria-label="Porção de ${esc(e.nome)}"></td>
+    <td><input type="text" inputmode="decimal" autocomplete="off" data-f="custo" value="${fmt(e.custo ?? 0)}" aria-label="Custo de ${esc(e.nome)}"></td>
     <td>${e.por ? `~${daPara(e)} ${e.un === "un" && e.por === 1 && !["massa","caixa"].includes(e.id) ? "un" : "pizzas"}` : "–"}</td>
     <td><button type="button" data-fix="${esc(e.id)}" title="Corrigir a quantidade contada">Contagem</button></td></tr>`).join("");
 }
+let estDirty = false;
+function setEstDirty(on){ estDirty = on; $("estBar").hidden = !on; if (on) $("estMsg").innerHTML = ""; }
 async function saveEst(){
+  const mud = [], er = [];
   document.querySelectorAll("#eTab tr[data-e]").forEach(tr => {
-    const e = E(tr.dataset.e), v = f => tr.querySelector(`[data-f="${f}"]`).value.replace(",", ".");
-    const inc = parseFloat(v("in")); if (!isNaN(inc)) e.qtd = Math.round((e.qtd + inc) * 1000) / 1000;
-    const mn = parseFloat(v("min")); if (!isNaN(mn)) e.min = mn;
-    const pr = parseFloat(v("por")); if (!isNaN(pr)) e.por = pr;
-    const id = parseFloat(v("ideal")); if (!isNaN(id)) e.ideal = id;
-    const cu = parseFloat(v("custo")); if (!isNaN(cu) && cu >= 0) e.custo = cu;
+    const id = tr.dataset.e, e = E(id), m = {id};
+    ["in","min","ideal","por","custo"].forEach(f => { const inp = tr.querySelector(`[data-f="${f}"]`), raw = inp.value.trim(); if (!raw) { if (f !== "in") { er.push({msg: `${e.nome}: campo vazio`}); inp.classList.add("bad"); } return; } const n = pnum(raw); if (n == null) { er.push({msg: `${e.nome}: "${raw}" não é um número`}); inp.classList.add("bad"); return; } m[f] = n; });
+    if (m.in > 0 && m.in > Math.max(50, e.qtd * 20)) er.push({msg: `${e.nome}: entrada de ${num(m.in)} ${e.un} parece demais. Confira`});
+    mud.push(m);
   });
-  await Store.gravar("estoque", EST); render();
+  if (er.length) { errBox($("estMsg"), "Não salvei: corrija os campos em vermelho", er); toast("Não salvei: corrija os campos em vermelho.", false); return; }
+  const bt = $("estSave2"); bt.disabled = true; $("eSave").disabled = true;
+  try {
+    await mexerEstoque((L, G) => mud.forEach(m => { const e = G(m.id); if (!e) return; if (m.in) e.qtd = Math.round((e.qtd + m.in) * 1000) / 1000; ["min","ideal","por","custo"].forEach(f => { if (m[f] != null) e[f] = m[f]; }); }));
+    setEstDirty(false); render(); $("estMsg").innerHTML = `<div class="okbox">✓ Estoque salvo e conferido às ${hhmm(now())}.</div>`; toast("✓ Estoque salvo");
+  } catch(err) { errBox($("estMsg"), "Não deu para salvar o estoque", [{msg: err.message + (online ? ". Verifique a internet e tente de novo." : "")}]); toast("Erro ao salvar o estoque. O que você digitou continua na tela.", false); }
+  bt.disabled = false; $("eSave").disabled = false;
 }
+$("eTab").addEventListener("input", e => { const t = e.target; if (!t.matches("input")) return; const raw = t.value.trim(); t.classList.toggle("bad", !!raw && pnum(raw) == null); setEstDirty(true); });
+$("estSave2").addEventListener("click", saveEst);
+$("estUndo").addEventListener("click", () => { setEstDirty(false); renderEst(); $("estMsg").innerHTML = ""; });
 /* ---------- financeiro ---------- */
 let finPer = 1, CARD = null, CARD_BASE = null;
 // cardápio, preços, frete, Pix e horário: salvo no painel ("cardapio"). O site lê daqui.
@@ -664,6 +710,7 @@ let finPer = 1, CARD = null, CARD_BASE = null;
 async function carregarCardapio(){
   try { const t = await (await fetch("index.html", {cache: "no-store"})).text(); const m = t.match(/const CONFIG = (\{[\s\S]*?\n\});/); CARD_BASE = new Function("return " + m[1])(); } catch(e) { CARD_BASE = null; }
   let salvo = null; try { salvo = await Store.ler("cardapio", null); } catch(e) {}
+  cfgOrig = canon(salvo);
   CARD = normCard(salvo || CARD_BASE || {});
   render(); if (tab === "cfg") renderCfg();
 }
@@ -751,15 +798,56 @@ function renderDia(){
   $("dTab").innerHTML = `<tr><th>Nº</th><th>Hora</th><th>Cliente</th><th>Tipo</th><th>Pizzas</th><th>Total</th><th>Situação</th></tr>` + [...d].sort((a, b) => new Date(b.criado) - new Date(a.criado)).map(p => `<tr data-open="${esc(p.id)}" style="cursor:pointer"><td>#${esc(p.no)}</td><td>${hhmm(p.criado)}</td><td>${esc(p.cliente?.nome)}</td><td>${p.entrega ? "Entrega" : "Retirada"}</td><td>${pizzas(p)}</td><td>${brl(p.total)}</td><td><span class="pill ${p.status === "cancelado" ? "bad" : nivel(p)}">${STATUS[p.status]}</span></td></tr>`).join("");
 }
 const AJ_CAMPOS = [["capHora","Pizzas por hora no forno",""],["horasDia","Horas abertas hoje",""],["tPreparo","Minutos para montar",""],["tForno","Minutos de forno",""],["tSaida","Minutos fixos da entrega","sair, estacionar, entregar"],["tKm","Minutos por km rodado",""],["promEntrega","Prazo prometido: entrega (min)",""],["promRetirada","Prazo prometido: retirada (min)",""],["novoMax","Alerta de pedido não aceito (min)",""],["esperaMax","Alerta de cozinha cheia (min de espera)",""]];
-function renderAj(){ $("ajForm").innerHTML = AJ_CAMPOS.map(([k, l, h]) => `<label>${l}${h ? ` <small>${h}</small>` : ""}<input type="number" step="any" inputmode="decimal" data-aj="${k}" value="${AJ[k]}"></label>`).join(""); }
+function renderAj(){ $("ajForm").innerHTML = AJ_CAMPOS.map(([k, l, h]) => `<label>${l}${h ? ` <small>${h}</small>` : ""}<input type="text" inputmode="decimal" autocomplete="off" data-aj="${k}" data-num value="${fmt(AJ[k])}"></label>`).join(""); }
+
+/* ---------- salvamento seguro ---------- */
+// número em português: aceita "44,99", "44.99", "1.234,50", "R$ 9,99". Vazio ou texto = inválido (null).
+const pnum = v => { let t = String(v ?? "").trim().replace(/\s|R\$/g, ""); if (!t) return null; if (t.includes(",")) t = t.replace(/\./g, "").replace(",", "."); if (!/^\d+(\.\d+)?$|^\.\d+$/.test(t)) return null; const n = parseFloat(t); return isFinite(n) && n >= 0 ? n : null; };
+const fmt = v => v == null || v === "" || isNaN(v) ? "" : String(Math.round(+v * 1000) / 1000).replace(".", ",");
+const canon = v => JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, k2) => (o[k2] = x[k2], o), {}) : x);
+let toastT;
+function toast(msg, ok = true){ const t = $("toast"); t.textContent = msg; t.className = ok ? "show" : "bad show"; clearTimeout(toastT); toastT = setTimeout(() => t.className = ok ? "" : "bad", ok ? 3500 : 7000); }
+// grava, lê de volta e confere se ficou igual; tenta de novo uma vez se a internet falhar
+async function gravarSeguro(chave, valor){
+  let ult;
+  for (let i = 0; i < 2; i++) {
+    try { await Store.gravar(chave, valor); const v = await Store.ler(chave, null); if (canon(v) === canon(valor)) return; ult = new Error("o valor gravado não confere"); }
+    catch(err) { ult = err; }
+    await new Promise(r => setTimeout(r, 900));
+  }
+  throw ult;
+}
+// mexe no estoque a partir da versão mais nova salva (não apaga baixas feitas por outro aparelho)
+async function mexerEstoque(fn){
+  let base = JSON.parse(JSON.stringify(EST));
+  try { const e = await Store.ler("estoque", null); if (e && e.length) base = e; } catch(_) {}
+  base.forEach(x => { if (x.custo == null) x.custo = CUSTO0[x.id] ?? 0; });
+  fn(base, id => base.find(x => x.id === id));
+  await gravarSeguro("estoque", base); EST = base;
+}
+function errBox(el, titulo, erros){
+  el.innerHTML = `<div class="errbox" role="alert"><b>${esc(titulo)}</b><ul>${erros.map((x, i) => `<li data-goerr="${i}">${esc(x.msg)}</li>`).join("")}</ul></div>`;
+  el.querySelectorAll("[data-goerr]").forEach(li => li.onclick = () => { const x = erros[+li.dataset.goerr]; if (x.sec && x.sec !== cfgSec) { cfgSec = x.sec; renderCfg(); } const f = x.sel && document.querySelector(x.sel); if (f) { f.scrollIntoView({block: "center"}); f.focus(); f.classList.add("bad"); } });
+}
 
 /* ---------- configurações ---------- */
-let cfgSec = "cardapio", cfgDirty = false, cfgSnap = null;
+let cfgSec = "cardapio", cfgDirty = false, cfgSnap = null, cfgOrig;
 const CATS = () => [...new Set(["Tradicionais", "Especiais", ...(CARD?.sabores || []).map(s => s.cat)])];
 const DIAS = ["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
-const nIn = (attrs, v, cls = "num") => `<input type="number" step="any" inputmode="decimal" class="${cls}" ${attrs} value="${v ?? ""}">`;
+const nIn = (attrs, v, cls = "num") => `<input type="text" inputmode="decimal" autocomplete="off" class="${cls}" data-num ${attrs} value="${fmt(v)}">`;
 function snapCfg(){ cfgSnap = JSON.stringify({CARD, AJ, EST}); }
-function setDirty(on){ cfgDirty = on; $("cfgBar").hidden = !on; if (on) $("cfgMsg").textContent = ""; }
+let draftT;
+function setDirty(on){
+  cfgDirty = on; $("cfgBar").hidden = !on;
+  if (on) { if ($("cfgMsg").querySelector(".okbox")) $("cfgMsg").innerHTML = ""; clearTimeout(draftT); draftT = setTimeout(() => LS.set("pz-rascunho-cfg", {t: now(), CARD, AJ, ESTc: EST.map(({id, custo, por}) => ({id, custo, por}))}), 500); }
+  else { clearTimeout(draftT); try { localStorage.removeItem("pz-rascunho-cfg"); } catch(e) {} }
+}
+function oferecerRascunho(){
+  const d = LS.get("pz-rascunho-cfg", null); if (!d || !d.CARD) return;
+  $("draftTxt").textContent = `Você tem alterações de Configurações que não foram salvas (de ${hhmm(d.t)}).`; $("draftBox").hidden = false;
+  $("draftOk").onclick = () => { CARD = normCard(d.CARD); AJ = {...AJ, ...d.AJ}; (d.ESTc || []).forEach(x => { const e = E(x.id); if (e) { e.custo = x.custo; e.por = x.por; } }); $("draftBox").hidden = true; go("cfg"); setDirty(true); toast("Alterações recuperadas. Confira e clique em Salvar."); };
+  $("draftNo").onclick = () => { if (!confirm("Descartar essas alterações não salvas?")) return; try { localStorage.removeItem("pz-rascunho-cfg"); } catch(e) {} $("draftBox").hidden = true; };
+}
 function renderCfg(){
   document.querySelectorAll("#cfgnav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.cs === cfgSec));
   document.querySelectorAll(".cs").forEach(d => d.hidden = d.dataset.cs !== cfgSec);
@@ -772,8 +860,8 @@ function renderCfg(){
   if (cfgSec === "margem") renderCMg();
   if (cfgSec === "loja") renderCLoja();
   if (cfgSec === "operacao") renderAj();
-  document.querySelectorAll("#t-cfg [data-aj]").forEach(i => { if (document.activeElement !== i) i.value = AJ[i.dataset.aj]; });
-  document.querySelectorAll("#t-cfg [data-fr]").forEach(i => { if (document.activeElement !== i) i.value = CARD.frete[i.dataset.fr]; });
+  document.querySelectorAll("#t-cfg [data-aj]").forEach(i => { if (document.activeElement !== i && !i.classList.contains("bad")) i.value = fmt(AJ[i.dataset.aj]); });
+  document.querySelectorAll("#t-cfg [data-fr]").forEach(i => { if (document.activeElement !== i && !i.classList.contains("bad")) i.value = fmt(CARD.frete[i.dataset.fr]); });
   document.querySelectorAll("#t-cfg [data-pix]").forEach(i => { if (document.activeElement !== i) i.value = CARD.pix[i.dataset.pix] || ""; });
 }
 function sabCalc(s){ const c = custoSabor(s.ingredientes), l = s.preco - c, m = s.preco ? Math.round(l / s.preco * 100) : 0, sg = precoSug(c); return {c, l, m, sg}; }
@@ -826,9 +914,10 @@ $("oBody").addEventListener("click", e => {
   s.ingredientes = s.ingredientes.filter(g => ids.includes(slug(g))).concat(ids.filter(id => !ant[id]).map(id => E(id).nome.replace(/ \(borda\)$/, "")));
   $("ov").classList.remove("open"); setDirty(true); renderCSab();
 });
-const pnum = v => { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) || n < 0 ? null : n; };
 $("t-cfg").addEventListener("input", e => {
   const t = e.target, f = t.dataset.f, val = t.type === "checkbox" ? t.checked : t.value;
+  if (t.hasAttribute("data-num")) { const ok = pnum(val) != null; t.classList.toggle("bad", !ok); if (!ok) { setDirty(true); return; } }
+  else if (t.classList.contains("bad") && String(val).trim()) t.classList.remove("bad");
   if (t.dataset.aj != null) { const n = pnum(val); if (n == null) return; AJ[t.dataset.aj] = n; if (cfgSec === "entrega") renderCEnt(); if (cfgSec === "margem") renderCMg(); }
   else if (t.dataset.fr != null) { const n = pnum(val); if (n == null) return; CARD.frete[t.dataset.fr] = n; renderCEnt(); }
   else if (t.dataset.pix != null) CARD.pix[t.dataset.pix] = val.trim();
@@ -851,20 +940,76 @@ $("t-cfg").addEventListener("click", e => {
   if (b.id === "cSabAdd") { CARD.sabores.push({id: "s" + Date.now().toString(36), tipo: "salgada", cat: "Tradicionais", nome: "Novo sabor", preco: 44.99, cor: "#b0502a", ingredientes: ["Molho", "Muçarela", "Orégano"], ativo: true}); setDirty(true); renderCSab(); const r = $("cSab").querySelector("tr:last-child input[data-f=nome]"); r.focus(); r.select(); return; }
   if (b.id === "cBorAdd") { CARD.bordas.push({nome: "Nova borda", preco: 9.99, ativo: true}); setDirty(true); renderCExtras(); return; }
   if (b.id === "cBebAdd") { CARD.bebidas.push({id: "b" + Date.now().toString(36), nome: "Nova bebida", desc: "", preco: 6, ativo: true}); setDirty(true); renderCExtras(); return; }
-  if (b.id === "cfgUndo") { const o = JSON.parse(cfgSnap); CARD = o.CARD; AJ = o.AJ; EST = o.EST; setDirty(false); renderCfg(); render(); return; }
+  if (b.id === "cfgUndo") { if (!confirm("Descartar todas as alterações que ainda não foram salvas?")) return; const o = JSON.parse(cfgSnap); CARD = o.CARD; AJ = o.AJ; EST = o.EST; $("cfgMsg").innerHTML = ""; setDirty(false); renderCfg(); render(); toast("Alterações descartadas"); return; }
   if (b.id === "cfgSave") salvarCfg();
 });
-async function salvarCfg(){
-  const bt = $("cfgSave"); bt.disabled = true;
-  try {
-    CARD.sabores.forEach(s => { s.nome = s.nome.trim() || "Sem nome"; if (!s.id) s.id = slug(s.nome); });
-    await Store.gravar("cardapio", CARD); await Store.gravar("ajustes", AJ); await Store.gravar("estoque", EST);
-    setDirty(false); snapCfg(); $("cfgMsg").textContent = online ? "✓ Salvo. O site já mostra os novos valores." : "✓ Salvo. Neste modo de demonstração, só o site aberto neste mesmo navegador vê as mudanças. Com o banco ligado, vale para todos os clientes.";
-    render();
-  } catch(err) { $("cfgMsg").textContent = "Não deu para salvar: " + err.message; }
-  bt.disabled = false;
+function normPix(chave, tipo){
+  const d = String(chave || "").replace(/\D/g, ""), c = String(chave || "").trim();
+  if (!c) return {ok: true, v: ""};
+  if (tipo === "celular") { const n = d.length === 10 || d.length === 11 ? "55" + d : d; return /^55\d{10,11}$/.test(n) ? {ok: true, v: "+" + n} : {ok: false, msg: "Chave Pix de celular inválida: use DDD + número, ex.: (63) 99303-6905"}; }
+  if (tipo === "CPF") return d.length === 11 ? {ok: true, v: d} : {ok: false, msg: "Chave Pix CPF precisa ter 11 números"};
+  if (tipo === "CNPJ") return d.length === 14 ? {ok: true, v: d} : {ok: false, msg: "Chave Pix CNPJ precisa ter 14 números"};
+  if (tipo === "e-mail") return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c) ? {ok: true, v: c.toLowerCase()} : {ok: false, msg: "Chave Pix de e-mail inválida"};
+  if (tipo === "aleatória") return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(c) ? {ok: true, v: c.toLowerCase()} : {ok: false, msg: "Chave Pix aleatória inválida (formato 8-4-4-4-12)"};
+  return {ok: false, msg: "Escolha o tipo da chave Pix"};
 }
-addEventListener("beforeunload", e => { if (cfgDirty) { e.preventDefault(); e.returnValue = ""; } });
+function validarCfg(){
+  const er = [], add = (msg, sec, sel) => er.push({msg, sec, sel});
+  const SECT = {aj: k => ["motoFixo","motoKm"].includes(k) ? "entrega" : ["margemAlvo","gasPizza","cartaoPct"].includes(k) ? "margem" : "operacao"};
+  // campos numéricos digitados errado (ficam vermelhos)
+  document.querySelectorAll("#t-cfg input.bad").forEach(i => add(`Valor inválido em "${(i.closest("label")?.firstChild?.textContent || i.getAttribute("aria-label") || i.closest("tr")?.querySelector("input[data-f=nome]")?.value || "campo").trim()}": "${i.value}"`, i.closest(".cs")?.dataset.cs));
+  const nomes = new Set();
+  CARD.sabores.forEach((s, i) => {
+    const nm = String(s.nome || "").trim(), sel = `#cSab [data-sab="${i}"]`;
+    if (!nm) add(`Sabor ${i + 1} está sem nome`, "cardapio", sel + '[data-f="nome"]');
+    else if (nomes.has(nm.toLowerCase())) add(`Tem dois sabores com o nome "${nm}"`, "cardapio", sel + '[data-f="nome"]'); else nomes.add(nm.toLowerCase());
+    if (!(s.preco > 0)) add(`O preço de "${nm || "sabor " + (i + 1)}" precisa ser maior que zero`, "cardapio", sel + '[data-f="preco"]');
+    else if (s.preco > 500) add(`O preço de "${nm}" (${brl(s.preco)}) parece errado`, "cardapio", sel + '[data-f="preco"]');
+    if (!s.ingredientes?.length) add(`"${nm || "sabor " + (i + 1)}" está sem ingredientes`, "cardapio");
+  });
+  if (!CARD.sabores.some(s => s.ativo !== false)) add("Nenhum sabor está marcado para aparecer no site", "cardapio");
+  [["bordas", "borda", "cBor", "bor"], ["bebidas", "bebida", "cBeb", "beb"]].forEach(([k, nome, tb, at]) => { const vis = new Set(); CARD[k].forEach((b, i) => { const nm = String(b.nome || "").trim(); if (!nm) add(`Uma ${nome} está sem nome`, "extras"); else if (vis.has(nm.toLowerCase())) add(`Tem duas ${k} com o nome "${nm}"`, "extras"); else vis.add(nm.toLowerCase()); if (!(b.preco >= 0) || (k === "bebidas" && !(b.preco > 0))) add(`Preço inválido em ${nome} "${nm}"`, "extras", `#${tb} [data-${at}="${i}"][data-f="preco"]`); }); });
+  const F = CARD.frete;
+  if (!(F.maxKm > 0)) add("A distância máxima de entrega precisa ser maior que zero", "entrega", '[data-fr="maxKm"]');
+  if (F.taxaFixa > 100 || F.porKm > 30) add(`O frete (${brl(F.taxaFixa)} + ${brl(F.porKm)}/km) parece alto demais. Confira`, "entrega", '[data-fr="taxaFixa"]');
+  if (!(AJ.margemAlvo >= 0 && AJ.margemAlvo <= 90)) add("A margem desejada deve ficar entre 0% e 90%", "margem", '[data-aj="margemAlvo"]');
+  if (AJ.cartaoPct > 20) add("A taxa da maquininha passou de 20%. Confira", "margem", '[data-aj="cartaoPct"]');
+  if (!(AJ.capHora > 0)) add("Pizzas por hora no forno precisa ser maior que zero", "operacao", '[data-aj="capHora"]');
+  if (!(AJ.horasDia > 0 && AJ.horasDia <= 24)) add("Horas abertas hoje deve ficar entre 1 e 24", "operacao", '[data-aj="horasDia"]');
+  CARD.horario.forEach((h, d) => { if (h && (!/^\d\d:\d\d$/.test(h[0] || "") || !/^\d\d:\d\d$/.test(h[1] || ""))) add(`Horário de ${DIAS[d]} incompleto`, "loja"); });
+  const px = normPix(CARD.pix.chave, CARD.pix.tipoTexto); if (!px.ok) add(px.msg, "loja", '[data-pix="chave"]');
+  return er;
+}
+async function salvarCfg(){
+  const bt = $("cfgSave"), box = $("cfgMsg");
+  // normaliza
+  CARD.sabores.forEach(s => { s.nome = String(s.nome || "").trim(); s.preco = Math.round(+s.preco * 100) / 100; });
+  CARD.bordas.forEach(b => { b.nome = String(b.nome || "").trim(); b.preco = Math.round(+b.preco * 100) / 100; });
+  CARD.bebidas.forEach(b => { b.nome = String(b.nome || "").trim(); b.preco = Math.round(+b.preco * 100) / 100; if (!b.id) b.id = "b" + slug(b.nome); });
+  const er = validarCfg();
+  if (er.length) { errBox(box, `Não salvei: ${er.length === 1 ? "tem 1 coisa" : "tem " + er.length + " coisas"} para corrigir (toque para ir até ela)`, er); box.scrollIntoView({block: "nearest"}); toast("Não salvei: corrija os campos em vermelho.", false); return; }
+  // ids únicos
+  const ids = new Set(); CARD.sabores.forEach(s => { if (!s.id || ids.has(s.id)) s.id = slug(s.nome) + "-" + Math.random().toString(36).slice(2, 5); ids.add(s.id); });
+  const px = normPix(CARD.pix.chave, CARD.pix.tipoTexto); CARD.pix.chave = px.v;
+  // preço que mudou muito (provável erro de digitação)
+  const antes = JSON.parse(cfgSnap || "{}").CARD?.sabores || [], grandes = CARD.sabores.map(s => { const a = antes.find(x => x.id === s.id); return a && a.preco && Math.abs(s.preco - a.preco) / a.preco > .4 ? `• ${s.nome}: de ${brl(a.preco)} para ${brl(s.preco)}` : null; }).filter(Boolean);
+  if (grandes.length && !confirm(`Estes preços mudaram bastante:\n${grandes.join("\n")}\n\nEstá certo?`)) return;
+  bt.disabled = true; bt.textContent = "Salvando…";
+  try {
+    // alguém salvou enquanto você editava?
+    let atual = null; try { atual = await Store.ler("cardapio", null); } catch(_) {}
+    if (cfgOrig !== undefined && canon(atual) !== cfgOrig && !confirm("Alguém salvou outras mudanças nas Configurações enquanto você editava (em outro aparelho ou aba). Salvar as suas por cima?")) { bt.disabled = false; bt.textContent = "Salvar alterações"; return; }
+    const snapEst = JSON.parse(cfgSnap || "{}").EST || [];
+    const mud = EST.filter(e => { const a = snapEst.find(x => x.id === e.id); return !a || a.custo !== e.custo || a.por !== e.por; }).map(({id, custo, por}) => ({id, custo, por}));
+    const passos = [["cardápio e preços", () => gravarSeguro("cardapio", CARD)], ["ajustes", () => gravarSeguro("ajustes", AJ)], ["custos de compra", () => mud.length ? mexerEstoque((L, G) => mud.forEach(m => { const e = G(m.id); if (e) { e.custo = m.custo; e.por = m.por; } })) : null]];
+    for (const [nome, fn] of passos) { try { await fn(); } catch(err) { throw new Error(`falhou ao gravar ${nome} (${err.message}). O que já foi gravado ficou salvo; tente salvar de novo`); } }
+    cfgOrig = canon(CARD); setDirty(false); snapCfg();
+    box.innerHTML = `<div class="okbox">✓ Salvo e conferido às ${hhmm(now())}. ${online ? "O site já mostra os novos valores." : "No modo de demonstração, só o site aberto neste mesmo navegador vê as mudanças. Com o banco ligado, vale para todos os clientes."}</div>`;
+    toast("✓ Configurações salvas"); render();
+  } catch(err) { errBox(box, "Não deu para salvar", [{msg: err.message + (online ? " Verifique a internet." : "")}]); toast("Erro ao salvar. Suas alterações continuam na tela.", false); }
+  bt.disabled = false; bt.textContent = "Salvar alterações";
+}
+addEventListener("beforeunload", e => { if (cfgDirty || estDirty) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ---------- eventos ---------- */
 $("tabs").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) go(b.dataset.t); });
@@ -876,11 +1021,29 @@ document.addEventListener("click", e => {
   const tb = e.target.closest("[data-tab]"); if (tb) { e.preventDefault(); go(tb.dataset.tab, tb.dataset.sub); return; }
   const pr = e.target.closest("[data-per]"); if (pr) { finPer = +pr.dataset.per; document.querySelectorAll("[data-per]").forEach(b => b.setAttribute("aria-pressed", b === pr)); renderFin(); return; }
   if (e.target.closest("[data-close]") || e.target === $("ov")) $("ov").classList.remove("open");
-  const fx = e.target.closest("[data-fix]"); if (fx) { const it = E(fx.dataset.fix); const v = prompt(`Quanto de ${it.nome} tem agora (${it.un})?`, it.qtd); if (v != null && !isNaN(parseFloat(v.replace(",", ".")))) { it.qtd = parseFloat(v.replace(",", ".")); Store.gravar("estoque", EST).then(render); } }
+  const fx = e.target.closest("[data-fix]"); if (fx) { const it = E(fx.dataset.fix); const v = prompt(`Quanto de ${it.nome} tem agora (${it.un})?`, fmt(it.qtd)); if (v == null) return; const n = pnum(v); if (n == null) { toast(`"${v}" não é um número. Nada foi alterado.`, false); return; } mexerEstoque((L, G) => { const x = G(it.id); if (x) x.qtd = n; }).then(() => { toast(`✓ ${it.nome}: ${fmt(n)} ${it.un}`); render(); }, () => toast("Não deu para salvar a contagem.", false)); }
 });
+/* ---------- tabelas e listas que passam da tela: setas, sombra e aviso ---------- */
+function hsUpd(w){ const el = w.firstElementChild, max = el.scrollWidth - el.clientWidth, can = max > 6; w.classList.toggle("can-l", can && el.scrollLeft > 6); w.classList.toggle("can-r", can && el.scrollLeft < max - 6); }
+function hsInit(){
+  document.querySelectorAll(".scroll, .cfgnav, .board").forEach(el => {
+    if (el.parentElement.classList.contains("hsw")) return;
+    const w = document.createElement("div"); w.className = "hsw" + (el.classList.contains("cfgnav") ? " nav" : "") + (el.classList.contains("board") ? " board-w" : "");
+    el.before(w); w.append(el);
+    w.insertAdjacentHTML("beforeend", `<div class="hsr l"><button type="button" class="hsb l" aria-label="Ver o que está à esquerda">‹</button></div><div class="hsr r"><button type="button" class="hsb r" aria-label="Ver mais à direita">›</button></div><span class="hsh">${el.classList.contains("board") ? "mais colunas" : "mais informações"} →</span>`);
+    w.querySelector(".hsb.l").onclick = () => el.scrollBy({left: -el.clientWidth * .8, behavior: "smooth"});
+    w.querySelector(".hsb.r").onclick = () => el.scrollBy({left: el.clientWidth * .8, behavior: "smooth"});
+    el.addEventListener("scroll", () => { if (el.scrollLeft > 30) w.classList.add("moved"); hsUpd(w); }, {passive: true});
+    new MutationObserver(() => hsUpd(w)).observe(el, {childList: true, subtree: true});
+    if (window.ResizeObserver) new ResizeObserver(() => hsUpd(w)).observe(el);
+    hsUpd(w);
+  });
+}
+hsInit(); addEventListener("resize", () => document.querySelectorAll(".hsw").forEach(hsUpd));
+document.addEventListener("click", e => { if (e.target.closest("[data-t],[data-cs]")) requestAnimationFrame(() => document.querySelectorAll(".hsw").forEach(hsUpd)); });
 addEventListener("keydown", e => { if (e.key === "Escape") { $("ov").classList.remove("open"); $("lov").classList.remove("open"); } });
 $("eSave").addEventListener("click", saveEst);
-$("eAdd").addEventListener("click", () => { const nome = prompt("Nome do item (igual ao ingrediente do cardápio):"); if (!nome) return; const un = (prompt("Unidade (kg ou un):", "kg") || "kg").trim(); EST.push({id:slug(nome), nome, un, por: un === "un" ? 1 : .1, qtd:0, min:0, custo:0}); Store.gravar("estoque", EST).then(render); });
+$("eAdd").addEventListener("click", () => { const nome = prompt("Nome do item (igual ao ingrediente do cardápio):"); if (!nome) return; const un = (prompt("Unidade (kg ou un):", "kg") || "kg").trim(); if (E(slug(nome))) { toast(`Já existe "${E(slug(nome)).nome}" no estoque.`, false); return; } mexerEstoque(L => L.push({id:slug(nome), nome: nome.trim(), un: un === "un" ? "un" : "kg", por: un === "un" ? 1 : .1, qtd:0, min:0, custo:0})).then(() => { toast(`✓ ${nome} cadastrado`); render(); }, () => toast("Não deu para cadastrar.", false)); });
 
 $("snd").addEventListener("click", () => { som = !som; $("snd").setAttribute("aria-pressed", som); $("snd").textContent = som ? "🔔 Som" : "🔕 Mudo"; if (som) beep(1); });
 let actx;
@@ -894,7 +1057,7 @@ function buildList(){
   renderList();
 }
 function renderList(){
-  $("lTab").innerHTML = LIST.length ? `<tr><th></th><th>Item</th><th>Tem</th><th>Comprar</th></tr>` + LIST.map((x, i) => { const e = E(x.id); return `<tr class="${estNivel(e)}"><td><input type="checkbox" data-li="${i}" ${x.on ? "checked" : ""} aria-label="Incluir ${esc(e.nome)}" style="width:20px;height:20px"></td><td><b>${esc(e.nome)}</b></td><td>${num(e.qtd, 2)} ${esc(e.un)}</td><td style="white-space:nowrap"><input type="number" step="any" inputmode="decimal" data-lq="${i}" value="${x.q}" style="max-width:90px"> ${esc(e.un)}</td></tr>`; }).join("")
+  $("lTab").innerHTML = LIST.length ? `<tr><th></th><th>Item</th><th>Tem</th><th>Comprar</th></tr>` + LIST.map((x, i) => { const e = E(x.id); return `<tr class="${estNivel(e)}"><td><input type="checkbox" data-li="${i}" ${x.on ? "checked" : ""} aria-label="Incluir ${esc(e.nome)}" style="width:20px;height:20px"></td><td><b>${esc(e.nome)}</b></td><td>${num(e.qtd, 2)} ${esc(e.un)}</td><td style="white-space:nowrap"><input type="text" inputmode="decimal" autocomplete="off" data-lq="${i}" value="${x.q}" style="max-width:90px"> ${esc(e.un)}</td></tr>`; }).join("")
     : `<tr><td class="note">Nada para comprar: todo o estoque está acima do mínimo.</td></tr>`;
   $("lAll").textContent = lAll ? "Mostrar só o que falta" : "Mostrar todos os itens";
   listTxtUpd();
@@ -911,7 +1074,7 @@ $("lTab").addEventListener("input", e => { const t = e.target; if (t.dataset.li)
 $("lTab").addEventListener("change", e => { const t = e.target; if (t.dataset.li) { LIST[+t.dataset.li].on = t.checked; listTxtUpd(); } });
 $("lCopy").addEventListener("click", async () => { try { await navigator.clipboard.writeText(listTxt()); $("lMsg").textContent = "Lista copiada."; } catch(e) { $("lMsg").textContent = "Não deu para copiar aqui."; } });
 $("lPrint").addEventListener("click", () => { const w = window.open("", "_blank"); if (!w) return; w.document.write(`<pre style="font:18px/1.6 sans-serif">${esc(listTxt())}</pre>`); w.document.close(); w.print(); });
-$("lIn").addEventListener("click", async () => { const it = LIST.filter(x => x.on && x.q > 0); if (!it.length || !confirm(`Somar ${it.length} itens comprados no estoque?`)) return; it.forEach(x => { const e = E(x.id); e.qtd = Math.round((e.qtd + x.q) * 1000) / 1000; }); await Store.gravar("estoque", EST); $("lMsg").textContent = "Entrada feita no estoque."; render(); buildList(); });
+$("lIn").addEventListener("click", async () => { const it = LIST.filter(x => x.on && x.q > 0); if (!it.length || !confirm(`Somar ${it.length} itens comprados no estoque?`)) return; try { await mexerEstoque((L, G) => it.forEach(x => { const e = G(x.id); if (e) e.qtd = Math.round((e.qtd + x.q) * 1000) / 1000; })); $("lMsg").textContent = "✓ Entrada feita e conferida no estoque."; toast("✓ Entrada no estoque feita"); render(); buildList(); } catch(err) { $("lMsg").textContent = "Não deu para dar entrada. Tente de novo."; toast("Erro ao dar entrada no estoque.", false); } });
 document.addEventListener("click", e => { if (e.target.closest("[data-lclose]") || e.target === $("lov")) $("lov").classList.remove("open"); });
 
 /* ---------- demonstração ---------- */
