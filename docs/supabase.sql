@@ -20,5 +20,7 @@ create policy "site cria pedido" on pedidos for insert to anon
 create policy "equipe le pedidos" on pedidos for select to authenticated using (true);
 create policy "equipe atualiza pedidos" on pedidos for update to authenticated using (true) with check (true);
 create policy "equipe painel" on painel for all to authenticated using (true) with check (true);
+-- o site lê só o cardápio (preços, entrega, Pix, horário). Custos, estoque e ajustes continuam fechados.
+create policy "site le cardapio" on painel for select to anon using (chave = 'cardapio');
 -- Depois: Authentication > Users > Add user (e-mail e senha de cada pessoa da equipe)
 -- e desligue "Allow new users to sign up" em Authentication > Sign In / Providers.

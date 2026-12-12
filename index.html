@@ -385,6 +385,22 @@ const CONFIG = {
     {id:"cerv", nome:"Cerveja long neck", desc:"Venda para maiores de 18 anos.", preco:9}
   ]
 };
+/* Cardápio, preços, entrega, Pix e horário editados no painel (admin.html › Configurações)
+   valem por cima dos valores acima. Com o banco ligado, vêm do Supabase; sem banco, só no mesmo navegador. */
+(function(){
+  const ap = o => { if (!o || typeof o !== "object") return;
+    ["sabores","bordas","bebidas"].forEach(k => { if (Array.isArray(o[k]) && o[k].length) CONFIG[k] = o[k].filter(x => x.ativo !== false); });
+    if (o.frete) ["taxaFixa","porKm","maxKm"].forEach(k => { if (typeof o.frete[k] === "number") CONFIG.frete[k] = o.frete[k]; });
+    if (o.pix) Object.assign(CONFIG.pix, o.pix);
+    if (Array.isArray(o.horario) && o.horario.length === 7) CONFIG.horario = o.horario; };
+  const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e) { return null; } };
+  const SB = CONFIG.supabase || {};
+  if (SB.url && SB.chave) {
+    const c = get("pz-cardapio-cache"); ap(c);
+    fetch(SB.url.replace(/\/$/, "") + "/rest/v1/painel?chave=eq.cardapio&select=valor", {headers: {apikey: SB.chave, Authorization: "Bearer " + SB.chave}})
+      .then(r => r.json()).then(r => { const v = r && r[0] && r[0].valor; if (v && JSON.stringify(v) !== JSON.stringify(c)) { try { localStorage.setItem("pz-cardapio-cache", JSON.stringify(v)); } catch(e) {} if (!sessionStorage.getItem("pz-rl")) { sessionStorage.setItem("pz-rl", "1"); location.reload(); } } }).catch(() => {});
+  } else ap(get("pz-painel-cardapio"));
+})();
 /* ===================================================================== */
 
 const $ = id => document.getElementById(id);

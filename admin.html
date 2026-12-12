@@ -31,13 +31,58 @@ input,select{font:inherit;color:var(--ink);background:#170c07;border:1px solid v
 .err{color:#ff8a7a;font-weight:600;margin:0}
 /* topo */
 header{position:sticky;top:0;z-index:10;background:rgba(30,15,9,.94);backdrop-filter:blur(10px);border-top:3px solid var(--red);border-bottom:1px solid var(--line)}
-header .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-block:8px}
-header h1{font-size:28px;color:var(--cream);margin-right:auto}
-.tabs{display:flex;gap:6px;flex-wrap:wrap}
-.tabs button[aria-pressed=true]{background:var(--red);color:#fff;box-shadow:none}
+header .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:8px}
+header h1{font-size:30px;color:var(--cream);margin-right:auto;display:flex;align-items:baseline;gap:10px}
+header h1 span{font:600 12px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
+.tabs{border-top:1px solid var(--line);background:linear-gradient(#1a0d07,#140a05)}
+.tabs .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tabs button{position:relative;background:none;box-shadow:none;border-radius:0;min-height:50px;padding:8px 16px;color:var(--soft);font-weight:600;white-space:nowrap;border-bottom:3px solid transparent}
+.tabs button i{font-style:normal;font-size:18px;line-height:1;filter:saturate(.7)}
+.tabs button:hover{color:var(--ink);background:rgba(255,255,255,.03)}
+.tabs button[aria-pressed=true]{color:var(--cream);border-bottom-color:var(--red);background:linear-gradient(to top,rgba(207,31,36,.22),transparent 80%)}
+.tabs button[aria-pressed=true] i{filter:none}
+.bd{min-width:20px;height:20px;border-radius:99px;background:var(--red);color:#fff;font:700 12px/20px Inter,sans-serif;padding:0 6px;text-align:center}
+.bd.warn{background:var(--warn);color:#2a1700}
+.tabs .sm{display:none}
+@media(max-width:760px){.tabs .lg{display:none}.tabs .sm{display:inline}}
+@media(max-width:760px){
+  body{padding-bottom:74px}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.45);padding-bottom:env(safe-area-inset-bottom)}
+  .tabs .wrap{padding:0;gap:0;display:grid;grid-template-columns:repeat(5,1fr)}
+  .tabs button{flex-direction:column;gap:2px;min-height:62px;padding:6px 2px;font-size:11px;border-bottom:0;border-top:3px solid transparent}
+  .tabs button[aria-pressed=true]{border-top-color:var(--red);background:linear-gradient(to bottom,rgba(207,31,36,.25),transparent)}
+  .tabs button i{font-size:21px}
+  .tabs button span{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .tabs .bd{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;line-height:18px;font-size:11px}
+}
+/* configurações */
+.cfg{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;margin-top:14px;align-items:start}
+.cfgnav{position:sticky;top:130px;display:grid;gap:4px;background:rgba(32,17,10,.88);border:1px solid var(--line);border-radius:14px;padding:8px}
+.cfgnav button{justify-content:flex-start;background:none;box-shadow:none;color:var(--soft);text-align:left;gap:10px}
+.cfgnav button i{font-style:normal;font-size:18px;width:24px;text-align:center}
+.cfgnav button[aria-pressed=true]{background:var(--red);color:#fff}
+.cfgnav small{display:block;font-weight:400;font-size:12px;opacity:.8}
+.cs .panel:first-child{margin-top:0}
+.cs h2 + .note{margin:-4px 0 12px}
+.cs td input,.cs td select{max-width:none}
+.cs td input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}
+.cs .num{width:96px}
+.cs td select{min-width:140px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.chips span{background:#170c07;border:1px solid var(--line);border-radius:99px;padding:0 8px;font-size:12px;color:var(--soft)}
+.chips button{min-height:28px;padding:2px 10px;font-size:12px}
+.sug{font-size:12px;color:var(--soft);white-space:nowrap}
+.sug button{min-height:26px;padding:0 8px;font-size:12px;margin-left:4px}
+tr.off td{opacity:.45}
+.savebar{position:sticky;bottom:12px;z-index:15;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#2b0f0c;border:1px solid var(--red);border-radius:14px;padding:10px 14px;margin:14px 0;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.savebar b{margin-right:auto}
+.ingpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;margin:12px 0}
+.ingpick label{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer}
+.ingpick input{width:18px;height:18px;accent-color:var(--red)}
+@media(max-width:760px){.cfg{grid-template-columns:1fr}.cfgnav{position:static;display:flex;overflow-x:auto;padding:6px}.cfgnav button{white-space:nowrap;flex:none}.cfgnav small{display:none}.savebar{bottom:84px}}
 [data-per][aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
 .mode{font-size:12px;color:var(--soft);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
-@media(max-width:700px){header{position:static}header h1{font-size:24px;width:100%}.tabs button,header button{min-height:36px;padding:6px 10px;font-size:14px}}
+@media(max-width:760px){header{position:static;backdrop-filter:none;background:#1e0f09}header h1{font-size:25px;width:100%}header .top button{min-height:36px;padding:6px 10px;font-size:14px}}
 .clock{font-variant-numeric:tabular-nums;font-weight:700}
 /* alertas */
 .alerts{display:flex;flex-direction:column;gap:6px;margin:14px 0}
@@ -127,20 +172,20 @@ td input{max-width:110px;padding:6px 8px}
 </section>
 
 <div id="app" hidden>
-<header><div class="wrap">
-  <h1>Bella Vita · Painel</h1>
-  <div class="tabs" id="tabs">
-    <button type="button" data-t="ped" aria-pressed="true">Pedidos</button>
-    <button type="button" data-t="est" aria-pressed="false">Estoque</button>
-    <button type="button" data-t="dia" aria-pressed="false">Resumo do dia</button>
-    <button type="button" data-t="fin" aria-pressed="false">Financeiro</button>
-    <button type="button" data-t="aj" aria-pressed="false">Ajustes</button>
-  </div>
+<header><div class="wrap top">
+  <h1>Bella Vita <span>Painel da loja</span></h1>
   <span class="mode" id="modeTxt"></span>
   <button type="button" id="snd" aria-pressed="true" title="Som dos alertas">🔔 Som</button>
   <span class="clock" id="clock"></span>
   <button type="button" id="logout">Sair</button>
-</div></header>
+</div>
+<nav class="tabs" id="tabs" aria-label="Seções do painel"><div class="wrap">
+  <button type="button" data-t="ped" aria-pressed="true"><i aria-hidden="true">📋</i><span>Pedidos</span><b class="bd" id="bd-ped" hidden></b></button>
+  <button type="button" data-t="est" aria-pressed="false"><i aria-hidden="true">📦</i><span>Estoque</span><b class="bd warn" id="bd-est" hidden></b></button>
+  <button type="button" data-t="dia" aria-pressed="false"><i aria-hidden="true">📊</i><span class="lg">Resumo do dia</span><span class="sm">Resumo</span></button>
+  <button type="button" data-t="fin" aria-pressed="false"><i aria-hidden="true">💰</i><span>Financeiro</span></button>
+  <button type="button" data-t="cfg" aria-pressed="false"><i aria-hidden="true">⚙️</i><span class="lg">Configurações</span><span class="sm">Ajustes</span></button>
+</div></nav></header>
 
 <main class="wrap">
   <div class="alerts" id="alerts" aria-live="polite"></div>
@@ -175,7 +220,7 @@ td input{max-width:110px;padding:6px 8px}
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px"><span class="note">Período:</span><button type="button" data-per="1" aria-pressed="true">Hoje</button><button type="button" data-per="7" aria-pressed="false">7 dias</button><button type="button" data-per="30" aria-pressed="false">30 dias</button></div>
     <div class="kpis" id="fKpis"></div>
     <div class="panel"><h2>Lucro por pizza do cardápio</h2>
-      <p class="note">Quanto sobra de cada pizza inteira depois dos ingredientes, massa, caixa e gás. Os custos são de exemplo: coloque o que vocês pagam na coluna "Custo" do <a href="#" data-tab="est" style="color:var(--cream)">Estoque</a> e em <a href="#" data-tab="aj" style="color:var(--cream)">Ajustes</a>.</p>
+      <p class="note">Quanto sobra de cada pizza inteira depois dos ingredientes, massa, caixa e gás. Os custos são de exemplo: coloque o que vocês pagam em <a href="#" data-tab="cfg" data-sub="compras" style="color:var(--cream)">Configurações › Custos de compra</a>.</p>
       <div class="scroll"><table id="fCard"></table></div></div>
     <div class="grid2">
       <div class="panel"><h2>Lucro no frete</h2><div id="fFrete"></div></div>
@@ -184,14 +229,54 @@ td input{max-width:110px;padding:6px 8px}
     <div class="panel"><h2>Pedidos do período</h2><div class="scroll"><table id="fTab"></table></div></div>
   </section>
 
-  <section id="t-aj" hidden>
+  <section id="t-cfg" hidden>
+    <div class="cfg">
+      <nav class="cfgnav" id="cfgnav" aria-label="Configurações">
+        <button type="button" data-cs="cardapio" aria-pressed="true"><i>🍕</i><span>Cardápio e preços<small>sabores, preço, ingredientes</small></span></button>
+        <button type="button" data-cs="extras" aria-pressed="false"><i>🧀</i><span>Bordas e bebidas<small>preço de venda</small></span></button>
+        <button type="button" data-cs="entrega" aria-pressed="false"><i>🛵</i><span>Entrega<small>o que cobra e o que custa</small></span></button>
+        <button type="button" data-cs="compras" aria-pressed="false"><i>🛒</i><span>Custos de compra<small>quanto pagaram em cada coisa</small></span></button>
+        <button type="button" data-cs="margem" aria-pressed="false"><i>📈</i><span>Margem e taxas<small>lucro desejado, gás, cartão</small></span></button>
+        <button type="button" data-cs="loja" aria-pressed="false"><i>🏪</i><span>Loja<small>Pix e horário</small></span></button>
+        <button type="button" data-cs="operacao" aria-pressed="false"><i>⏱️</i><span>Operação<small>forno, tempos, alertas</small></span></button>
+      </nav>
+      <div>
+        <div class="cs" data-cs="cardapio">
+          <div class="panel"><h2>Cardápio e preços</h2>
+            <p class="note">Mude o preço, o nome ou os ingredientes. O custo e a margem são recalculados na hora. Desmarque "No site" para tirar um sabor do cardápio sem apagar.</p>
+            <div class="scroll"><table id="cSab"></table></div>
+            <p style="margin:12px 0 0"><button type="button" id="cSabAdd">+ Novo sabor</button></p></div>
+        </div>
+        <div class="cs" data-cs="extras" hidden>
+          <div class="panel"><h2>Bordas recheadas</h2><p class="note">O custo usa o preço de compra do recheio × porção da borda.</p><div class="scroll"><table id="cBor"></table></div><p style="margin:12px 0 0"><button type="button" id="cBorAdd">+ Nova borda</button></p></div>
+          <div class="panel"><h2>Bebidas</h2><div class="scroll"><table id="cBeb"></table></div><p style="margin:12px 0 0"><button type="button" id="cBebAdd">+ Nova bebida</button></p></div>
+        </div>
+        <div class="cs" data-cs="entrega" hidden>
+          <div class="grid2">
+            <div class="panel"><h2>O cliente paga</h2><p class="note">Aparece no site e é calculado pela distância de carro.</p>
+              <div class="form"><label>Valor fixo por entrega (R$)<input data-fr="taxaFixa" type="number" step="any" inputmode="decimal"></label><label>Por km rodado (R$)<input data-fr="porKm" type="number" step="any" inputmode="decimal"></label><label>Distância máxima (km) <small>acima disso: a combinar</small><input data-fr="maxKm" type="number" step="any" inputmode="decimal"></label></div></div>
+            <div class="panel"><h2>Custa para a loja</h2><p class="note">Motoboy, combustível. Muda quando muda o acordo com o entregador.</p>
+              <div class="form"><label>Valor fixo por entrega (R$)<input data-aj="motoFixo" type="number" step="any" inputmode="decimal"></label><label>Por km rodado (R$)<input data-aj="motoKm" type="number" step="any" inputmode="decimal"></label></div></div>
+          </div>
+          <div class="panel"><h2>Simulação</h2><div class="scroll" id="frEx"></div></div>
+        </div>
+        <div class="cs" data-cs="compras" hidden>
+          <div class="panel"><h2>Custos de compra</h2><p class="note">Quanto vocês pagam em cada item (por kg ou por unidade) e quanto vai em cada pizza inteira. É daqui que sai o custo de cada pizza.</p><div class="scroll"><table id="cCom"></table></div></div>
+        </div>
+        <div class="cs" data-cs="margem" hidden>
+          <div class="panel"><h2>Margem e taxas</h2><p class="note">A margem desejada serve para sugerir preços no cardápio e para colorir o Financeiro (verde: atingiu a meta).</p>
+            <div class="form"><label>Margem de lucro desejada (%) <small>sobre o preço de venda</small><input data-aj="margemAlvo" type="number" step="any" inputmode="decimal"></label><label>Gás e energia por pizza (R$)<input data-aj="gasPizza" type="number" step="any" inputmode="decimal"></label><label>Taxa da maquininha (%) <small>só pedidos no cartão</small><input data-aj="cartaoPct" type="number" step="any" inputmode="decimal"></label></div>
+            <p class="note" id="mgEx" style="margin-top:12px"></p></div>
+        </div>
+        <div class="cs" data-cs="loja" hidden>
+          <div class="panel"><h2>Pix</h2><p class="note">Chave fixa que aparece para todos os clientes, com o Pix copia e cola já com o valor.</p>
+            <div class="form"><label>Chave Pix<input data-pix="chave" placeholder="celular +55..., CNPJ, e-mail ou aleatória"></label><label>Tipo da chave<select data-pix="tipoTexto"><option value="">—</option><option>celular</option><option>CNPJ</option><option>CPF</option><option>e-mail</option><option>aleatória</option></select></label><label>Nome do recebedor<input data-pix="recebedor"></label><label>Cidade<input data-pix="cidade"></label></div></div>
+          <div class="panel"><h2>Horário de funcionamento</h2><div class="scroll"><table id="cHor"></table></div></div>
+        </div>
+        <div class="cs" data-cs="operacao" hidden>
     <div class="panel">
-      <h2>Capacidade e tempos</h2>
+      <h2>Forno, tempos e alertas</h2>
       <div class="form" id="ajForm"></div>
-      <h2 style="margin-top:18px">Custos e frete</h2>
-      <p class="note">Valores de exemplo: troque pelos de vocês. O custo de cada ingrediente fica na tabela do Estoque.</p>
-      <div class="form" id="ajForm2"></div>
-      <p style="margin:14px 0 0"><button type="button" class="green" id="ajSave">Salvar ajustes</button> <span class="note" id="ajMsg"></span></p>
     </div>
     <div class="panel" id="demoBox">
       <h2>Modo de demonstração</h2>
@@ -199,6 +284,11 @@ td input{max-width:110px;padding:6px 8px}
       <p style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0"><button type="button" id="demoGen">Criar pedidos de exemplo</button><button type="button" id="demoClr">Apagar pedidos de exemplo</button></p>
       <p class="note" style="margin-top:12px">Simular situações para testar os alertas:</p>
       <p style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 0"><button type="button" id="simNovo">Chegar um pedido novo</button><button type="button" id="simFalta">Faltar estoque (catupiry, massa, muçarela)</button><button type="button" id="simAtraso">Atrasar um pedido</button><button type="button" id="simCheio">Encher a cozinha (10 pedidos)</button></p>
+    </div>
+        </div>
+        <div class="savebar" id="cfgBar" hidden><b>Alterações não salvas</b><button type="button" id="cfgUndo">Descartar</button><button type="button" class="green" id="cfgSave">Salvar alterações</button></div>
+        <p class="note" id="cfgMsg" style="margin:10px 0"></p>
+      </div>
     </div>
   </section>
 </main>
@@ -250,7 +340,7 @@ const AJ0 = {
   novoMax: 3,           // alerta se pedido novo não for aceito em X min
   esperaMax: 60,        // alerta se a espera estimada passar de X min
   // financeiro (exemplos)
-  freteFixo: 7, fretePorKm: 1,   // o que o cliente paga (igual ao site)
+  margemAlvo: 55,                // margem de lucro desejada (%)
   motoFixo: 4, motoKm: .5,       // o que custa cada entrega (motoboy + combustível)
   gasPizza: 1.5,                 // gás/energia por pizza
   cartaoPct: 3.5                 // taxa da maquininha (%), só nos pedidos pagos no cartão
@@ -441,6 +531,9 @@ function render(){
   if (tab === "est") renderEst();
   if (tab === "dia") renderDia();
   if (tab === "fin") renderFin();
+  $("alerts").hidden = !["ped","est","dia"].includes(tab);
+  const nv = PED.filter(p => p.status === "novo").length, bx = EST.filter(e => estNivel(e) === "low").length;
+  $("bd-ped").hidden = !nv; $("bd-ped").textContent = nv; $("bd-est").hidden = !bx; $("bd-est").textContent = bx;
 }
 function renderAlerts(){
   const out = [];
@@ -560,15 +653,21 @@ async function saveEst(){
   await Store.gravar("estoque", EST); render();
 }
 /* ---------- financeiro ---------- */
-let finPer = 1, CARD = null;
-async function carregarCardapio(){   // lê preços e ingredientes do próprio site (index.html)
-  try {
-    const t = await (await fetch("index.html", {cache: "no-store"})).text(), sab = [], bor = [];
-    for (const m of t.matchAll(/\{id:"[^"]+", tipo:"[^"]+"[^\n]*?nome:"([^"]+)", preco:([\d.]+)[^\n]*?ingredientes:\[([^\]]*)\]/g)) sab.push({nome: m[1], preco: +m[2], ingredientes: [...m[3].matchAll(/"([^"]+)"/g)].map(x => x[1])});
-    const b = t.match(/bordas:\s*\[([^\n]*)\]/); if (b) for (const m of b[1].matchAll(/nome:"([^"]+)", preco:([\d.]+)/g)) if (+m[2] > 0) bor.push({nome: m[1], preco: +m[2]});
-    CARD = {sab, bor};
-  } catch(e) { CARD = {sab: [], bor: [], erro: true}; }
-  if (tab === "fin") renderFin();
+let finPer = 1, CARD = null, CARD_BASE = null;
+// cardápio, preços, frete, Pix e horário: salvo no painel ("cardapio"). O site lê daqui.
+// Se ainda não foi salvo, começa com o que está escrito no index.html (CONFIG).
+async function carregarCardapio(){
+  try { const t = await (await fetch("index.html", {cache: "no-store"})).text(); const m = t.match(/const CONFIG = (\{[\s\S]*?\n\});/); CARD_BASE = new Function("return " + m[1])(); } catch(e) { CARD_BASE = null; }
+  let salvo = null; try { salvo = await Store.ler("cardapio", null); } catch(e) {}
+  CARD = normCard(salvo || CARD_BASE || {});
+  render(); if (tab === "cfg") renderCfg();
+}
+function normCard(x){
+  const c = JSON.parse(JSON.stringify(x || {}));
+  return {sabores: (c.sabores || []).map(s => ({tipo: "salgada", cat: "Tradicionais", cor: "#b0502a", ativo: true, ingredientes: [], ...s})),
+    bordas: (c.bordas || []).map(b => ({ativo: true, ...b})), bebidas: (c.bebidas || []).map(b => ({ativo: true, desc: "", ...b})),
+    frete: {taxaFixa: 7, porKm: 1, maxKm: 15, ...(c.frete ? {taxaFixa: c.frete.taxaFixa, porKm: c.frete.porKm, maxKm: c.frete.maxKm} : {})},
+    pix: {chave: "", tipoTexto: "", recebedor: NOME, cidade: "", ...(c.pix || {})}, horario: c.horario || [null, null, null, null, null, null, null]};
 }
 const custoDe = c => Object.entries(c).reduce((s, [id, q]) => s + q * (E(id)?.custo || 0), 0);
 function fin(p){
@@ -578,7 +677,10 @@ function fin(p){
   return {total, taxa, vendas, ing, gas, cartao, moto, lucroVendas: vendas - ing - gas - cartao, lucroFrete: taxa - moto, lucro: total - ing - gas - cartao - moto};
 }
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
-const mPill = m => `<span class="pill ${m < 25 ? "bad" : m < 40 ? "warn" : "ok"}">${m}%</span>`;
+const mPill = m => `<span class="pill ${m >= AJ.margemAlvo ? "ok" : m >= AJ.margemAlvo - 15 ? "warn" : "bad"}" title="meta ${AJ.margemAlvo}%">${m}%</span>`;
+const FRT = () => CARD?.frete || {taxaFixa: 7, porKm: 1, maxKm: 15};
+const custoSabor = ing => custoDe(consumo({itens: [{tipo: "pizza", q: 1, sabores: [{ingredientes: ing}]}]})) + AJ.gasPizza;
+const precoSug = c => Math.max(0, Math.ceil(c / (1 - Math.min(AJ.margemAlvo, 90) / 100)) - .01);
 function renderFin(){
   const ini = hoje() - (finPer - 1) * 864e5, ps = PED.filter(p => p.status !== "cancelado" && new Date(p.criado).getTime() >= ini), F = ps.map(p => [p, fin(p)]);
   const S = k => F.reduce((s, [, f]) => s + f[k], 0), tot = S("total"), luc = S("lucro"), pz = ps.reduce((s, p) => s + pizzas(p), 0);
@@ -589,20 +691,20 @@ function renderFin(){
     ["Lucro total", brl(luc), `margem ${pct(luc, tot)}% (antes de aluguel, salários e contas fixas)`]].map(([a, b, c]) => `<div class="kpi"><small>${a}</small><b>${b}</b><small>${c}</small></div>`).join("");
   // cardápio
   if (!CARD) $("fCard").innerHTML = `<tr><td class="note">Carregando o cardápio…</td></tr>`;
-  else if (!CARD.sab.length) $("fCard").innerHTML = `<tr><td class="note">Não consegui ler o cardápio do site (index.html).</td></tr>`;
+  else if (!CARD.sabores.length) $("fCard").innerHTML = `<tr><td class="note">Nenhum sabor cadastrado. Cadastre em Configurações › Cardápio.</td></tr>`;
   else {
-    const one = ing => custoDe(consumo({itens: [{tipo: "pizza", q: 1, sabores: [{ingredientes: ing}]}]})) + AJ.gasPizza;
-    const rows = CARD.sab.map(s => ({...s, custo: one(s.ingredientes)})).map(s => ({...s, lucro: s.preco - s.custo})).sort((a, b) => b.lucro - a.lucro);
+    const one = custoSabor;
+    const rows = CARD.sabores.filter(s => s.ativo !== false).map(s => ({...s, custo: one(s.ingredientes)})).map(s => ({...s, lucro: s.preco - s.custo})).sort((a, b) => b.lucro - a.lucro);
     const bc = b => (E(slug(b.nome))?.custo || 0) * BORDA_POR;
     $("fCard").innerHTML = `<tr><th>Pizza</th><th>Preço</th><th>Custo</th><th>Lucro</th><th>Margem</th></tr>` + rows.map(s => `<tr><td><b>${esc(s.nome)}</b></td><td>${brl(s.preco)}</td><td>${brl(s.custo)}</td><td><b>${brl(s.lucro)}</b></td><td>${mPill(pct(s.lucro, s.preco))}</td></tr>`).join("")
-      + CARD.bor.map(b => `<tr><td>Borda ${esc(b.nome)}</td><td>${brl(b.preco)}</td><td>${brl(bc(b))}</td><td><b>${brl(b.preco - bc(b))}</b></td><td>${mPill(pct(b.preco - bc(b), b.preco))}</td></tr>`).join("")
+      + CARD.bordas.filter(b => b.ativo !== false && +b.preco > 0).map(b => `<tr><td>Borda ${esc(b.nome)}</td><td>${brl(b.preco)}</td><td>${brl(bc(b))}</td><td><b>${brl(b.preco - bc(b))}</b></td><td>${mPill(pct(b.preco - bc(b), b.preco))}</td></tr>`).join("")
       + `<tr><td colspan="5" class="note">Meio a meio: cobra o sabor mais caro e gasta metade de cada, então o lucro fica igual ou maior que o da pizza mais cara.</td></tr>`;
   }
   // frete
   const ent = F.filter(([p]) => p.entrega), ex = [1, 2, 3, 5, 8, 12];
   $("fFrete").innerHTML = `<div class="kpis" style="margin-top:0">${[["Cobrado", brl(S("taxa"))], ["Custo das entregas", brl(S("moto"))], ["Lucro", brl(S("lucroFrete"))], ["Média por entrega", brl(ent.length ? S("lucroFrete") / ent.length : 0)]].map(([a, b]) => `<div class="kpi"><small>${a}</small><b>${b}</b></div>`).join("")}</div>
-    <p class="note">Cliente paga ${brl(AJ.freteFixo)} + ${brl(AJ.fretePorKm)}/km. Cada entrega custa ${brl(AJ.motoFixo)} + ${brl(AJ.motoKm)}/km.</p>
-    <table><tr><th>Distância</th><th>Cobra</th><th>Custa</th><th>Lucro</th></tr>${ex.map(k => { const c = AJ.freteFixo + AJ.fretePorKm * k, m = AJ.motoFixo + AJ.motoKm * k; return `<tr><td>${k} km</td><td>${brl(c)}</td><td>${brl(m)}</td><td><b style="color:${c - m < 0 ? "var(--bad)" : "inherit"}">${brl(c - m)}</b></td></tr>`; }).join("")}</table>`;
+    <p class="note">Cliente paga ${brl(FRT().taxaFixa)} + ${brl(FRT().porKm)}/km. Cada entrega custa ${brl(AJ.motoFixo)} + ${brl(AJ.motoKm)}/km.</p>
+    <table><tr><th>Distância</th><th>Cobra</th><th>Custa</th><th>Lucro</th></tr>${ex.map(k => { const c = FRT().taxaFixa + FRT().porKm * k, m = AJ.motoFixo + AJ.motoKm * k; return `<tr><td>${k} km</td><td>${brl(c)}</td><td>${brl(m)}</td><td><b style="color:${c - m < 0 ? "var(--bad)" : "inherit"}">${brl(c - m)}</b></td></tr>`; }).join("")}</table>`;
   // divisão
   const parts = [["Ingredientes, massa e caixa", S("ing"), "var(--warn)"], ["Gás e energia", S("gas"), "#c77a3a"], ["Taxa do cartão", S("cartao"), "#8a6a9a"], ["Entregas", S("moto"), "#4a7ab0"], ["Lucro", luc, "var(--ok)"]];
   $("fDiv").innerHTML = tot ? parts.map(([n, v, c]) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${n}</span><b>${brl(v)} · ${pct(v, tot)}%</b></div><div class="bar"><span style="width:${Math.max(0, pct(v, tot))}%;background:${c}"></span></div></div>`).join("") : `<p class="note">Sem pedidos no período.</p>`;
@@ -624,18 +726,129 @@ function renderDia(){
   $("dTab").innerHTML = `<tr><th>Nº</th><th>Hora</th><th>Cliente</th><th>Tipo</th><th>Pizzas</th><th>Total</th><th>Situação</th></tr>` + [...d].sort((a, b) => new Date(b.criado) - new Date(a.criado)).map(p => `<tr data-open="${esc(p.id)}" style="cursor:pointer"><td>#${esc(p.no)}</td><td>${hhmm(p.criado)}</td><td>${esc(p.cliente?.nome)}</td><td>${p.entrega ? "Entrega" : "Retirada"}</td><td>${pizzas(p)}</td><td>${brl(p.total)}</td><td><span class="pill ${p.status === "cancelado" ? "bad" : nivel(p)}">${STATUS[p.status]}</span></td></tr>`).join("");
 }
 const AJ_CAMPOS = [["capHora","Pizzas por hora no forno",""],["horasDia","Horas abertas hoje",""],["tPreparo","Minutos para montar",""],["tForno","Minutos de forno",""],["tSaida","Minutos fixos da entrega","sair, estacionar, entregar"],["tKm","Minutos por km rodado",""],["promEntrega","Prazo prometido: entrega (min)",""],["promRetirada","Prazo prometido: retirada (min)",""],["novoMax","Alerta de pedido não aceito (min)",""],["esperaMax","Alerta de cozinha cheia (min de espera)",""]];
-const AJ_FIN = [["freteFixo","Frete cobrado: valor fixo (R$)","igual ao site"],["fretePorKm","Frete cobrado: por km (R$)","igual ao site"],["motoFixo","Custo da entrega: fixo (R$)","o que paga ao motoboy por entrega"],["motoKm","Custo da entrega: por km (R$)","motoboy/combustível por km"],["gasPizza","Gás e energia por pizza (R$)",""],["cartaoPct","Taxa da maquininha (%)","só pedidos no cartão"]];
-const ajInput = ([k, l, h]) => `<label>${l}${h ? ` <small>${h}</small>` : ""}<input type="number" step="any" inputmode="decimal" id="aj-${k}" value="${AJ[k]}"></label>`;
-function renderAj(){ $("ajForm2").innerHTML = AJ_FIN.map(ajInput).join(""); $("ajForm").innerHTML = AJ_CAMPOS.map(([k, l, h]) => `<label>${l}${h ? ` <small>${h}</small>` : ""}<input type="number" step="any" inputmode="decimal" id="aj-${k}" value="${AJ[k]}"></label>`).join(""); }
+function renderAj(){ $("ajForm").innerHTML = AJ_CAMPOS.map(([k, l, h]) => `<label>${l}${h ? ` <small>${h}</small>` : ""}<input type="number" step="any" inputmode="decimal" data-aj="${k}" value="${AJ[k]}"></label>`).join(""); }
+
+/* ---------- configurações ---------- */
+let cfgSec = "cardapio", cfgDirty = false, cfgSnap = null;
+const CATS = () => [...new Set(["Tradicionais", "Especiais", ...(CARD?.sabores || []).map(s => s.cat)])];
+const DIAS = ["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
+const nIn = (attrs, v, cls = "num") => `<input type="number" step="any" inputmode="decimal" class="${cls}" ${attrs} value="${v ?? ""}">`;
+function snapCfg(){ cfgSnap = JSON.stringify({CARD, AJ, EST}); }
+function setDirty(on){ cfgDirty = on; $("cfgBar").hidden = !on; if (on) $("cfgMsg").textContent = ""; }
+function renderCfg(){
+  document.querySelectorAll("#cfgnav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.cs === cfgSec));
+  document.querySelectorAll(".cs").forEach(d => d.hidden = d.dataset.cs !== cfgSec);
+  if (!CARD) { $("cSab").innerHTML = `<tr><td class="note">Carregando…</td></tr>`; return; }
+  if (!cfgDirty) snapCfg();
+  if (cfgSec === "cardapio") renderCSab();
+  if (cfgSec === "extras") renderCExtras();
+  if (cfgSec === "entrega") renderCEnt();
+  if (cfgSec === "compras") renderCCom();
+  if (cfgSec === "margem") renderCMg();
+  if (cfgSec === "loja") renderCLoja();
+  if (cfgSec === "operacao") renderAj();
+  document.querySelectorAll("#t-cfg [data-aj]").forEach(i => { if (document.activeElement !== i) i.value = AJ[i.dataset.aj]; });
+  document.querySelectorAll("#t-cfg [data-fr]").forEach(i => { if (document.activeElement !== i) i.value = CARD.frete[i.dataset.fr]; });
+  document.querySelectorAll("#t-cfg [data-pix]").forEach(i => { if (document.activeElement !== i) i.value = CARD.pix[i.dataset.pix] || ""; });
+}
+function sabCalc(s){ const c = custoSabor(s.ingredientes), l = s.preco - c, m = s.preco ? Math.round(l / s.preco * 100) : 0, sg = precoSug(c); return {c, l, m, sg}; }
+function sabCells(s, i){ const k = sabCalc(s); return `<td data-cc="${i}">${brl(k.c)}</td><td data-cl="${i}"><b>${brl(k.l)}</b> ${mPill(k.m)}</td><td class="sug" data-cg="${i}">${brl(k.sg)}${Math.abs(k.sg - s.preco) > .01 ? `<button type="button" data-usesug="${i}">usar</button>` : " ✓"}</td>`; }
+function renderCSab(){
+  const cats = CATS();
+  $("cSab").innerHTML = `<tr><th>No site</th><th>Sabor</th><th>Categoria</th><th>Preço (R$)</th><th>Ingredientes</th><th>Custo</th><th>Lucro</th><th>Preço p/ meta ${AJ.margemAlvo}%</th><th></th></tr>` + CARD.sabores.map((s, i) => `
+    <tr class="${s.ativo === false ? "off" : ""}" data-row="${i}"><td><input type="checkbox" data-sab="${i}" data-f="ativo" ${s.ativo !== false ? "checked" : ""} aria-label="${esc(s.nome)} no site"></td>
+    <td><input data-sab="${i}" data-f="nome" value="${esc(s.nome)}" style="min-width:170px"></td>
+    <td><select data-sab="${i}" data-f="cat">${cats.map(c => `<option ${c === s.cat ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></td>
+    <td>${nIn(`data-sab="${i}" data-f="preco"`, s.preco)}</td>
+    <td><div class="chips" style="min-width:220px">${s.ingredientes.map(g => `<span>${esc(g)}</span>`).join("")}<button type="button" data-ing="${i}">✎ Editar</button></div></td>
+    ${sabCells(s, i)}<td><button type="button" data-delsab="${i}" title="Apagar sabor" aria-label="Apagar ${esc(s.nome)}">🗑</button></td></tr>`).join("");
+}
+function updSab(i){ const tr = document.querySelector(`#cSab tr[data-row="${i}"]`); if (!tr) return; const tmp = document.createElement("tbody"); tmp.innerHTML = `<tr>${sabCells(CARD.sabores[i], i)}</tr>`; const tds = [...tmp.querySelectorAll("td")]; ["cc","cl","cg"].forEach((k, j) => tr.querySelector(`[data-${k}]`).replaceWith(tds[j])); tr.classList.toggle("off", CARD.sabores[i].ativo === false); }
+function renderCExtras(){
+  const bc = b => (E(slug(b.nome))?.custo || 0) * BORDA_POR;
+  $("cBor").innerHTML = `<tr><th>No site</th><th>Borda</th><th>Preço (R$)</th><th>Recheio (R$/kg)</th><th>Custo</th><th>Lucro</th><th></th></tr>` + CARD.bordas.map((b, i) => +b.preco === 0 && /sem/i.test(b.nome) ? "" : `
+    <tr class="${b.ativo === false ? "off" : ""}"><td><input type="checkbox" data-bor="${i}" data-f="ativo" ${b.ativo !== false ? "checked" : ""}></td><td><input data-bor="${i}" data-f="nome" value="${esc(b.nome)}"></td><td>${nIn(`data-bor="${i}" data-f="preco"`, b.preco)}</td>
+    <td>${E(slug(b.nome)) ? nIn(`data-est="${esc(slug(b.nome))}" data-f="custo"`, E(slug(b.nome)).custo) : `<small class="note">cadastre "${esc(b.nome)}" em Custos de compra</small>`}</td><td>${brl(bc(b))}</td><td><b>${brl(b.preco - bc(b))}</b> ${mPill(b.preco ? Math.round((b.preco - bc(b)) / b.preco * 100) : 0)}</td><td><button type="button" data-delbor="${i}" aria-label="Apagar">🗑</button></td></tr>`).join("");
+  $("cBeb").innerHTML = `<tr><th>No site</th><th>Bebida</th><th>Descrição</th><th>Preço (R$)</th><th>Custo (R$/un)</th><th>Lucro</th><th></th></tr>` + CARD.bebidas.map((b, i) => { const e = E(slug(b.nome)), c = e?.custo || 0; return `
+    <tr class="${b.ativo === false ? "off" : ""}"><td><input type="checkbox" data-beb="${i}" data-f="ativo" ${b.ativo !== false ? "checked" : ""}></td><td><input data-beb="${i}" data-f="nome" value="${esc(b.nome)}"></td><td><input data-beb="${i}" data-f="desc" value="${esc(b.desc || "")}"></td><td>${nIn(`data-beb="${i}" data-f="preco"`, b.preco)}</td>
+    <td>${e ? nIn(`data-est="${esc(e.id)}" data-f="custo"`, c) : `<small class="note">sem item no estoque</small>`}</td><td><b>${brl(b.preco - c)}</b> ${mPill(b.preco ? Math.round((b.preco - c) / b.preco * 100) : 0)}</td><td><button type="button" data-delbeb="${i}" aria-label="Apagar">🗑</button></td></tr>`; }).join("");
+}
+function renderCEnt(){
+  const F = CARD.frete, ex = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15];
+  $("frEx").innerHTML = `<table><tr><th>Distância</th><th>Cliente paga</th><th>Custa para a loja</th><th>Lucro na entrega</th></tr>${ex.filter(k => k <= (F.maxKm || 99)).map(k => { const c = F.taxaFixa + F.porKm * k, m = AJ.motoFixo + AJ.motoKm * k; return `<tr><td>${k} km</td><td>${brl(c)}</td><td>${brl(m)}</td><td><b style="color:${c - m < 0 ? "var(--bad)" : "var(--ok)"}">${brl(c - m)}</b></td></tr>`; }).join("")}</table><p class="note" style="margin-top:8px">Acima de ${num(F.maxKm, 1)} km o site avisa que a taxa será combinada pelo WhatsApp.</p>`;
+}
+function renderCCom(){
+  $("cCom").innerHTML = `<tr><th>Item</th><th>Unidade</th><th>Preço de compra (R$)</th><th>Porção por pizza</th><th>Custo por pizza</th></tr>` + [...EST].sort((a, b) => a.nome.localeCompare(b.nome)).map(e => `
+    <tr><td><b>${esc(e.nome)}</b></td><td>${esc(e.un)}</td><td>${nIn(`data-est="${esc(e.id)}" data-f="custo"`, e.custo)} <small class="note">por ${esc(e.un)}</small></td><td>${nIn(`data-est="${esc(e.id)}" data-f="por"`, e.por)} <small class="note">${esc(e.un)}</small></td><td data-cpp="${esc(e.id)}">${brl((e.custo || 0) * (e.por || 0))}</td></tr>`).join("");
+}
+function renderCMg(){ const c = 20; $("mgEx").innerHTML = `Exemplo: uma pizza que custa ${brl(c)} precisa ser vendida a <b style="color:var(--ink)">${brl(precoSug(c))}</b> para dar ${AJ.margemAlvo}% de margem.`; }
+function renderCLoja(){
+  $("cHor").innerHTML = `<tr><th>Dia</th><th>Abre?</th><th>Abre às</th><th>Fecha às</th></tr>` + [1,2,3,4,5,6,0].map(d => { const h = CARD.horario[d]; return `<tr class="${h ? "" : "off"}"><td><b>${DIAS[d]}</b></td><td><input type="checkbox" data-hd="${d}" data-f="on" ${h ? "checked" : ""}></td><td><input type="time" data-hd="${d}" data-f="0" value="${h ? h[0] : "18:00"}" ${h ? "" : "disabled"}></td><td><input type="time" data-hd="${d}" data-f="1" value="${h ? h[1] : "23:00"}" ${h ? "" : "disabled"}></td></tr>`; }).join("");
+}
+function pickIng(i){
+  const s = CARD.sabores[i], tem = new Set(s.ingredientes.map(slug));
+  const ops = EST.filter(e => !["massa","caixa"].includes(e.id) && !(e.un === "un" && e.por === 1 && e.id !== "ovo"));
+  $("oBody").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><h2>${esc(s.nome)}</h2><button type="button" data-close aria-label="Fechar">✕</button></div>
+    <p class="note">Marque o que vai nessa pizza. Para um ingrediente novo, cadastre antes em Estoque › + Novo item.</p>
+    <div class="ingpick">${ops.map(e => `<label><input type="checkbox" value="${esc(e.id)}" ${tem.has(e.id) ? "checked" : ""}>${esc(e.nome.replace(/ \(borda\)$/, ""))}</label>`).join("")}</div>
+    <button type="button" class="green" id="ingOk" data-i="${i}" style="width:100%">Pronto</button>`;
+  $("ov").classList.add("open");
+}
+$("oBody").addEventListener("click", e => {
+  if (e.target.id !== "ingOk") return;
+  const i = +e.target.dataset.i, s = CARD.sabores[i], ant = Object.fromEntries(s.ingredientes.map(g => [slug(g), g]));
+  const ids = [...$("oBody").querySelectorAll(".ingpick input:checked")].map(x => x.value);
+  s.ingredientes = s.ingredientes.filter(g => ids.includes(slug(g))).concat(ids.filter(id => !ant[id]).map(id => E(id).nome.replace(/ \(borda\)$/, "")));
+  $("ov").classList.remove("open"); setDirty(true); renderCSab();
+});
+const pnum = v => { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) || n < 0 ? null : n; };
+$("t-cfg").addEventListener("input", e => {
+  const t = e.target, f = t.dataset.f, val = t.type === "checkbox" ? t.checked : t.value;
+  if (t.dataset.aj != null) { const n = pnum(val); if (n == null) return; AJ[t.dataset.aj] = n; if (cfgSec === "entrega") renderCEnt(); if (cfgSec === "margem") renderCMg(); }
+  else if (t.dataset.fr != null) { const n = pnum(val); if (n == null) return; CARD.frete[t.dataset.fr] = n; renderCEnt(); }
+  else if (t.dataset.pix != null) CARD.pix[t.dataset.pix] = val.trim();
+  else if (t.dataset.sab != null) { const s = CARD.sabores[+t.dataset.sab]; if (f === "preco") { const n = pnum(val); if (n == null) return; s.preco = n; } else s[f] = val; updSab(+t.dataset.sab); }
+  else if (t.dataset.bor != null || t.dataset.beb != null) { const L = t.dataset.bor != null ? CARD.bordas : CARD.bebidas, o = L[+(t.dataset.bor ?? t.dataset.beb)]; if (f === "preco") { const n = pnum(val); if (n == null) return; o.preco = n; } else o[f] = val; }
+  else if (t.dataset.est != null) { const it = E(t.dataset.est), n = pnum(val); if (!it || n == null) return; it[f] = n; const c = document.querySelector(`[data-cpp="${t.dataset.est}"]`); if (c) c.textContent = brl((it.custo || 0) * (it.por || 0)); }
+  else if (t.dataset.hd != null) { const d = +t.dataset.hd, tr = t.closest("tr"); if (f === "on") { CARD.horario[d] = t.checked ? [tr.querySelector('[data-f="0"]').value, tr.querySelector('[data-f="1"]').value] : null; renderCLoja(); } else if (CARD.horario[d]) CARD.horario[d][+f] = val; }
+  else return;
+  setDirty(true);
+});
+$("t-cfg").addEventListener("change", e => { if (e.target.closest("#cBor, #cBeb")) renderCExtras(); });
+$("t-cfg").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.cs) { cfgSec = b.dataset.cs; renderCfg(); return; }
+  if (b.dataset.ing) { pickIng(+b.dataset.ing); return; }
+  if (b.dataset.usesug) { const s = CARD.sabores[+b.dataset.usesug]; s.preco = sabCalc(s).sg; setDirty(true); renderCSab(); return; }
+  if (b.dataset.delsab && confirm(`Apagar o sabor ${CARD.sabores[+b.dataset.delsab].nome}? (Para só esconder do site, desmarque "No site".)`)) { CARD.sabores.splice(+b.dataset.delsab, 1); setDirty(true); renderCSab(); return; }
+  if (b.dataset.delbor) { CARD.bordas.splice(+b.dataset.delbor, 1); setDirty(true); renderCExtras(); return; }
+  if (b.dataset.delbeb) { CARD.bebidas.splice(+b.dataset.delbeb, 1); setDirty(true); renderCExtras(); return; }
+  if (b.id === "cSabAdd") { CARD.sabores.push({id: "s" + Date.now().toString(36), tipo: "salgada", cat: "Tradicionais", nome: "Novo sabor", preco: 44.99, cor: "#b0502a", ingredientes: ["Molho", "Muçarela", "Orégano"], ativo: true}); setDirty(true); renderCSab(); const r = $("cSab").querySelector("tr:last-child input[data-f=nome]"); r.focus(); r.select(); return; }
+  if (b.id === "cBorAdd") { CARD.bordas.push({nome: "Nova borda", preco: 9.99, ativo: true}); setDirty(true); renderCExtras(); return; }
+  if (b.id === "cBebAdd") { CARD.bebidas.push({id: "b" + Date.now().toString(36), nome: "Nova bebida", desc: "", preco: 6, ativo: true}); setDirty(true); renderCExtras(); return; }
+  if (b.id === "cfgUndo") { const o = JSON.parse(cfgSnap); CARD = o.CARD; AJ = o.AJ; EST = o.EST; setDirty(false); renderCfg(); render(); return; }
+  if (b.id === "cfgSave") salvarCfg();
+});
+async function salvarCfg(){
+  const bt = $("cfgSave"); bt.disabled = true;
+  try {
+    CARD.sabores.forEach(s => { s.nome = s.nome.trim() || "Sem nome"; if (!s.id) s.id = slug(s.nome); });
+    await Store.gravar("cardapio", CARD); await Store.gravar("ajustes", AJ); await Store.gravar("estoque", EST);
+    setDirty(false); snapCfg(); $("cfgMsg").textContent = online ? "✓ Salvo. O site já mostra os novos valores." : "✓ Salvo. Neste modo de demonstração, só o site aberto neste mesmo navegador vê as mudanças. Com o banco ligado, vale para todos os clientes.";
+    render();
+  } catch(err) { $("cfgMsg").textContent = "Não deu para salvar: " + err.message; }
+  bt.disabled = false;
+}
+addEventListener("beforeunload", e => { if (cfgDirty) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ---------- eventos ---------- */
 $("tabs").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) go(b.dataset.t); });
-function go(t){ tab = t; document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t)); ["ped","est","dia","fin","aj"].forEach(x => $("t-" + x).hidden = x !== t); if (t === "aj") renderAj(); render(); }
+function go(t, sub){ tab = t; document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t)); ["ped","est","dia","fin","cfg"].forEach(x => $("t-" + x).hidden = x !== t); if (t === "cfg") { if (sub) cfgSec = sub; renderCfg(); } render(); scrollTo({top: 0}); }
 document.addEventListener("click", e => {
   const mv = e.target.closest("[data-mv]"); if (mv) { e.stopPropagation(); const p = PED.find(x => String(x.id) === mv.dataset.mv); if (p && NEXT(p)) mover(p, NEXT(p)); return; }
   const cn = e.target.closest("[data-cancel]"); if (cn) { const p = PED.find(x => String(x.id) === cn.dataset.cancel); if (p && confirm(`Cancelar o pedido #${p.no}?`)) mover(p, "cancelado"); return; }
   const op = e.target.closest("[data-open]"); if (op) { openOrd(op.dataset.open); return; }
-  const tb = e.target.closest("[data-tab]"); if (tb) { e.preventDefault(); go(tb.dataset.tab); return; }
+  const tb = e.target.closest("[data-tab]"); if (tb) { e.preventDefault(); go(tb.dataset.tab, tb.dataset.sub); return; }
   const pr = e.target.closest("[data-per]"); if (pr) { finPer = +pr.dataset.per; document.querySelectorAll("[data-per]").forEach(b => b.setAttribute("aria-pressed", b === pr)); renderFin(); return; }
   if (e.target.closest("[data-close]") || e.target === $("ov")) $("ov").classList.remove("open");
   const fx = e.target.closest("[data-fix]"); if (fx) { const it = E(fx.dataset.fix); const v = prompt(`Quanto de ${it.nome} tem agora (${it.un})?`, it.qtd); if (v != null && !isNaN(parseFloat(v.replace(",", ".")))) { it.qtd = parseFloat(v.replace(",", ".")); Store.gravar("estoque", EST).then(render); } }
@@ -643,7 +856,7 @@ document.addEventListener("click", e => {
 addEventListener("keydown", e => { if (e.key === "Escape") { $("ov").classList.remove("open"); $("lov").classList.remove("open"); } });
 $("eSave").addEventListener("click", saveEst);
 $("eAdd").addEventListener("click", () => { const nome = prompt("Nome do item (igual ao ingrediente do cardápio):"); if (!nome) return; const un = (prompt("Unidade (kg ou un):", "kg") || "kg").trim(); EST.push({id:slug(nome), nome, un, por: un === "un" ? 1 : .1, qtd:0, min:0, custo:0}); Store.gravar("estoque", EST).then(render); });
-$("ajSave").addEventListener("click", async () => { AJ_CAMPOS.concat(AJ_FIN).forEach(([k]) => { const v = parseFloat($("aj-" + k).value.replace(",", ".")); if (!isNaN(v) && v >= 0) AJ[k] = v; }); await Store.gravar("ajustes", AJ); $("ajMsg").textContent = "Salvo."; render(); });
+
 $("snd").addEventListener("click", () => { som = !som; $("snd").setAttribute("aria-pressed", som); $("snd").textContent = som ? "🔔 Som" : "🔕 Mudo"; if (som) beep(1); });
 let actx;
 function beep(n){ if (!som) return; try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); for (let i = 0; i < n; i++) { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(actx.destination); const t = actx.currentTime + i*.35; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.3, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .25); o.start(t); o.stop(t + .3); } } catch(e) {} }
