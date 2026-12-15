@@ -741,8 +741,37 @@ $("estUndo").addEventListener("click", () => { setEstDirty(false); renderEst(); 
 let finPer = 1, CARD = null, CARD_BASE = null;
 // cardápio, preços, frete, Pix e horário: salvo no painel ("cardapio"). O site lê daqui.
 // Se ainda não foi salvo, começa com o que está escrito no index.html (CONFIG).
+// Lê um objeto JavaScript só de dados (chaves sem aspas, comentários, vírgula sobrando) sem eval: a CSP do painel proíbe eval.
+function lerObjetoJS(s){
+  let o = "", i = 0, ult = "";
+  const n = s.length;
+  while (i < n) {
+    const c = s[i];
+    if (c === '"' || c === "'") {
+      let j = i + 1, v = "";
+      while (j < n && s[j] !== c) { if (s[j] === "\\") { v += s[j] + s[j+1]; j += 2; } else { v += s[j]; j++; } }
+      if (c === "'") v = v.replace(/\\'/g, "'").replace(/"/g, '\\"');
+      o += '"' + v + '"'; ult = '"'; i = j + 1; continue;
+    }
+    if (c === "/" && s[i+1] === "/") { while (i < n && s[i] !== "\n") i++; continue; }
+    if (c === "/" && s[i+1] === "*") { i = s.indexOf("*/", i + 2); i = i < 0 ? n : i + 2; continue; }
+    if (/[A-Za-z_$]/.test(c)) {
+      let j = i; while (j < n && /[\w$]/.test(s[j])) j++;
+      const w = s.slice(i, j); let k = j; while (k < n && /\s/.test(s[k])) k++;
+      if (s[k] === ":" && (ult === "{" || ult === ",")) o += '"' + w + '"';
+      else if (w === "true" || w === "false" || w === "null") o += w;
+      else if (w === "undefined") o += "null";
+      else throw new Error("valor não suportado: " + w);
+      ult = "w"; i = j; continue;
+    }
+    if (c === "}" || c === "]") o = o.replace(/,\s*$/, "");
+    if (!/\s/.test(c)) ult = c;
+    o += c; i++;
+  }
+  return JSON.parse(o);
+}
 async function carregarCardapio(){
-  try { const t = await (await fetch("index.html", {cache: "no-store"})).text(); const m = t.match(/const CONFIG = (\{[\s\S]*?\n\});/); CARD_BASE = new Function("return " + m[1])(); } catch(e) { CARD_BASE = null; }
+  try { const t = await (await fetch("index.html", {cache: "no-store"})).text(); const m = t.match(/const CONFIG = (\{[\s\S]*?\n\});/); CARD_BASE = lerObjetoJS(m[1]); } catch(e) { CARD_BASE = null; console.warn("Não deu para ler o CONFIG do site:", e); }
   let salvo = null; try { salvo = await Store.ler("cardapio", null); } catch(e) {}
   cfgOrig = canon(salvo);
   CARD = normCard(salvo || CARD_BASE || {});
