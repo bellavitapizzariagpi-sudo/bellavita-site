@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Segurança: trava o que o painel pode carregar e enviar (defesa extra contra scripts indevidos e vazamento de dados). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://bhhxonzuyijtkwedxyem.supabase.co; form-action 'self'; base-uri 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://bhhxonzuyijtkwedxyem.supabase.co https://nominatim.openstreetmap.org; upgrade-insecure-requests; form-action 'self'; base-uri 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<script>/* sempre com cadeado: quem abrir pelo endereço sem "s" (http://) ou com www vai para https://bellavitagurupi.com.br */if(location.protocol==="http:"&&/(^|\.)bellavitagurupi\.com\.br$/.test(location.hostname)){location.replace("https://bellavitagurupi.com.br"+location.pathname+location.search+location.hash)}</script>
 <script>/* anti-clickjacking: impede que o painel seja aberto dentro de outro site (iframe) */if(self!==top){try{top.location=self.location}catch(e){document.documentElement.style.display="none"}}</script>
 <meta name="robots" content="noindex,nofollow">
 <title>Painel · Bella Vita Pizzaria</title>
@@ -425,7 +426,12 @@ const Store = online ? {
     const rows = await sb(`/rest/v1/pedidos?select=*&criado=gte.${d.toISOString()}&order=criado.asc`); return rows.map(r => ({...r.dados, id:r.id, no:r.no, criado:r.criado, status:r.status, hist:r.hist || {}, baixado:r.baixado})); },
   async atualizar(p, campos){ const row = {}; ["status","hist","baixado"].forEach(k => { if (k in campos) row[k] = campos[k]; }); await sb(`/rest/v1/pedidos?id=eq.${encodeURIComponent(p.id)}`, {method:"PATCH", body:JSON.stringify(row)}); },
   async ler(k, d){ const r = await sb(`/rest/v1/painel?chave=eq.${k}&select=valor`); return r.length ? r[0].valor : d; },
-  async gravar(k, v){ await sb("/rest/v1/painel", {method:"POST", headers:{Prefer:"resolution=merge-duplicates"}, body:JSON.stringify({chave:k, valor:v})}); }
+  async gravar(k, v){ await sb("/rest/v1/painel", {method:"POST", headers:{Prefer:"resolution=merge-duplicates"}, body:JSON.stringify({chave:k, valor:v})}); },
+  // grava só se o valor salvo ainda for "antes" (ninguém mexeu no meio). null = função ainda não instalada no banco
+  async trocar(k, antes, depois){
+    try { return await sb("/rest/v1/rpc/painel_trocar", {method:"POST", body:JSON.stringify({k, antes, depois})}) === true; }
+    catch(err) { if (/PGRST202|painel_trocar|404/.test(String(err.message))) return null; throw err; }
+  }
 } : {
   async login(_, senha){ if (senha !== PIN_DEMO) throw new Error("Senha errada."); sessionStorage.setItem("pz-demo", "1"); },
   restore(){ return sessionStorage.getItem("pz-demo") === "1"; },
@@ -433,7 +439,8 @@ const Store = online ? {
   async pedidos(){ return LS.get("pz-pedidos-demo", []); },
   async atualizar(p, campos){ const all = LS.get("pz-pedidos-demo", []); const i = all.findIndex(x => x.id === p.id); if (i >= 0) { all[i] = {...all[i], ...campos}; LS.set("pz-pedidos-demo", all); } },
   async ler(k, d){ return LS.get("pz-painel-" + k, d); },
-  async gravar(k, v){ LS.set("pz-painel-" + k, v); }
+  async gravar(k, v){ LS.set("pz-painel-" + k, v); },
+  async trocar(k, antes, depois){ LS.set("pz-painel-" + k, depois); return true; }
 };
 
 /* ---------- estado ---------- */
@@ -647,6 +654,29 @@ function renderBoard(){
     return `<div class="colm"><h2>${nome} <span>${list.length}</span></h2>${list.length ? list.map(p => card(p, p.id === firstId)).join("") : `<div class="empty">Nenhum pedido aqui.</div>`}</div>`;
   }).join("");
 }
+/* ---------- frete: o ponto do mapa bate com o endereço digitado? ----------
+   O frete é cobrado pela distância até o ponto do mapa que o cliente mandou. Para evitar que alguém
+   mande um ponto mais perto (frete mais barato), o painel procura o endereço digitado no mapa e compara.
+   Só o endereço vai para o mapa (OpenStreetMap), sem nome nem telefone do cliente. */
+const GEOCHK = {};
+const kmEntre = (a, b) => { const R = Math.PI / 180, x = Math.sin((b.lat - a.lat) * R / 2) ** 2 + Math.cos(a.lat * R) * Math.cos(b.lat * R) * Math.sin((b.lon - a.lon) * R / 2) ** 2; return 2 * 6371 * Math.asin(Math.sqrt(x)); };
+async function geoCheck(p){
+  const o = CARD?.frete?.origem;
+  if (!p.entrega || p.lat == null || p.lon == null || !p.endereco || !o || o.lat == null) return;
+  let r = GEOCHK[p.id];
+  if (!r) {
+    const rua = String(p.endereco).split(" · ")[0], m = rua.match(/^(.*?),\s*(\d+\S*)$/);
+    const u = "https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&accept-language=pt-BR"
+      + "&street=" + encodeURIComponent(m ? m[2] + " " + m[1] : rua) + "&city=" + encodeURIComponent(CARD?.pix?.cidade || "Gurupi") + "&state=TO";
+    try { const j = await (await fetch(u)).json(); r = j.length ? {lat: +j[0].lat, lon: +j[0].lon} : {nada: true}; } catch(_) { r = {erro: true}; }
+    GEOCHK[p.id] = r;
+  }
+  const el = $("geoChk"); if (!el || r.lat == null) return;
+  const pin = {lat: +p.lat, lon: +p.lon}, longe = kmEntre(pin, r), kmEnd = kmEntre(o, r), kmPin = kmEntre(o, pin);
+  el.innerHTML = longe > 1.5 && kmEnd > kmPin + 1
+    ? `<br><b style="color:#ff8a7a">⚠ O ponto do mapa está a ${num(longe, 1)} km do endereço digitado.</b> <small class="note">O endereço fica mais longe (cerca de ${num(kmEnd, 1)} km em linha reta) do que o ponto usado no frete. Confira o endereço com o cliente antes de sair.</small>`
+    : longe <= 1.5 ? `<br><small class="note">✓ ponto do mapa confere com o endereço</small>` : "";
+}
 function openOrd(id){
   const p = PED.find(x => String(x.id) === String(id)); if (!p) return;
   const c = consumo(p), nx = NEXT(p);
@@ -654,7 +684,7 @@ function openOrd(id){
     <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="oTitle">Pedido #${esc(p.no)}</h2><button type="button" data-close aria-label="Fechar">✕</button></div>
     <p style="margin:0"><span class="pill ${nivel(p)}">${STATUS[p.status]}</span> · feito às ${hhmm(p.criado)} · entregar até ${hhmm(prazo(p))}</p>
     <dl><dt>Cliente</dt><dd>${esc(p.cliente?.nome)}</dd><dt>WhatsApp</dt><dd>${esc(p.cliente?.tel)}</dd>
-      <dt>Recebe</dt><dd>${p.entrega ? `Entrega${p.km ? ` · ${num(p.km,1)} km` : ""}<br>${esc(p.endereco || "")}` : "Retira no balcão"}</dd>
+      <dt>Recebe</dt><dd>${p.entrega ? `Entrega${p.km ? ` · ${num(p.km,1)} km` : ""}<br>${esc(p.endereco || "")}<span id="geoChk"></span>` : "Retira no balcão"}</dd>
       <dt>Pagamento</dt><dd>${esc(p.pagamento || "")}${p.troco ? ` · troco p/ ${esc(p.troco)}` : ""}${p.pixNome ? `<br><b>Pix em nome de: ${esc(p.pixNome)}</b>` : ""}</dd>
       <dt>Total</dt><dd><b>${brl(p.total)}</b>${p.taxa ? ` (entrega ${brl(p.taxa)})` : ""}${p.freteACombinar ? " · entrega a combinar" : ""}${(k => k.servidor ? `<br><small class="note">✓ valor calculado pelo sistema</small>` : k.ok ? "" : `<br><b style="color:#ff8a7a">⚠ Pelo cardápio o certo é ${brl(k.esperado)}. Confira com o cliente antes de aceitar.</b>`)(conferir(p))}</dd>${p.obs ? `<dt>Obs.</dt><dd>${esc(p.obs)}</dd>` : ""}</dl>
     ${semList(p).length ? `<div style="border:2px dashed #e5484d;border-radius:12px;padding:10px 12px;margin:10px 0;background:rgba(229,72,77,.1)"><b style="color:#ff8a7a">ATENÇÃO: NÃO COLOCAR</b>${semHTML(p, true)}</div>` : ""}
@@ -671,6 +701,7 @@ function openOrd(id){
     <h3 style="font-size:22px;margin-top:10px">Estoque usado ${p.baixado ? "(já baixado)" : "(baixa ao aceitar)"}</h3>
     <ul class="tl">${Object.entries(c).map(([id, q]) => `<li>${esc(E(id).nome)}: ${num(q, 3)} ${E(id).un}</li>`).join("") || "<li>Nada cadastrado no estoque para estes itens.</li>"}</ul>`;
   $("ov").classList.add("open");
+  geoCheck(p);
 }
 function renderEst(){
   const rows = [...EST].sort((a, b) => (estNivel(a) === "low" ? 0 : estNivel(a) === "mid" ? 1 : 2) - (estNivel(b) === "low" ? 0 : estNivel(b) === "mid" ? 1 : 2) || a.nome.localeCompare(b.nome));
@@ -821,12 +852,20 @@ async function gravarSeguro(chave, valor){
   throw ult;
 }
 // mexe no estoque a partir da versão mais nova salva (não apaga baixas feitas por outro aparelho)
+// grava com "troca conferida": se outro aparelho salvou no meio do caminho, lê de novo e refaz a conta (nada se perde)
 async function mexerEstoque(fn){
-  let base = JSON.parse(JSON.stringify(EST));
-  try { const e = await Store.ler("estoque", null); if (e && e.length) base = e; } catch(_) {}
-  base.forEach(x => { if (x.custo == null) x.custo = CUSTO0[x.id] ?? 0; });
-  fn(base, id => base.find(x => x.id === id));
-  await gravarSeguro("estoque", base); EST = base;
+  for (let tent = 0; tent < 6; tent++) {
+    let salvo = null;
+    try { salvo = await Store.ler("estoque", null); } catch(_) {}
+    const base = JSON.parse(JSON.stringify(salvo && salvo.length ? salvo : EST));
+    base.forEach(x => { if (x.custo == null) x.custo = CUSTO0[x.id] ?? 0; });
+    fn(base, id => base.find(x => x.id === id));
+    const ok = await Store.trocar("estoque", salvo, base);
+    if (ok === null) { await gravarSeguro("estoque", base); EST = base; return; }   // banco ainda sem a função nova: jeito antigo
+    if (ok) { EST = base; return; }
+    await new Promise(r => setTimeout(r, 150 + Math.random() * 350));
+  }
+  throw new Error("O estoque foi alterado em outro aparelho várias vezes seguidas. Tente de novo.");
 }
 function errBox(el, titulo, erros){
   el.innerHTML = `<div class="errbox" role="alert"><b>${esc(titulo)}</b><ul>${erros.map((x, i) => `<li data-goerr="${i}">${esc(x.msg)}</li>`).join("")}</ul></div>`;

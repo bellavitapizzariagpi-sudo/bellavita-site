@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Segurança: trava o que a página pode carregar e enviar (defesa extra contra scripts indevidos e vazamento de dados). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://bhhxonzuyijtkwedxyem.supabase.co https://viacep.com.br https://nominatim.openstreetmap.org https://router.project-osrm.org; form-action 'self'; base-uri 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://bhhxonzuyijtkwedxyem.supabase.co https://viacep.com.br https://nominatim.openstreetmap.org https://router.project-osrm.org; upgrade-insecure-requests; form-action 'self'; base-uri 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<script>/* sempre com cadeado: quem abrir pelo endereço sem "s" (http://) ou com www vai para https://bellavitagurupi.com.br */if(location.protocol==="http:"&&/(^|\.)bellavitagurupi\.com\.br$/.test(location.hostname)){location.replace("https://bellavitagurupi.com.br"+location.pathname+location.search+location.hash)}</script>
 <script>/* anti-clickjacking: impede que o site seja aberto dentro de outro site (iframe) */if(self!==top){try{top.location=self.location}catch(e){document.documentElement.style.display="none"}}</script>
 <title>Bella Vita Pizzaria</title>
 <meta name="claude:search" content="Site de uma pizzaria com fundo de madeira escura, faixas vermelhas e fotos em parallax atrás da página inteira, onde a pizza vai sendo montada conforme a página rola. Tem cardápio de pizzas tradicionais e especiais e bebidas, e um carrinho em que o cliente monta pizzas inteiras ou meio a meio, tira ou adiciona ingredientes e envia o pedido pelo WhatsApp. Parecido com um site de delivery ou restaurante.">
@@ -834,6 +835,7 @@ $("navCart").addEventListener("click", () => openOv("cOv"));
 <li><b>Sua localização (GPS):</b> só se você tocar em "Usar minha localização atual" e permitir no aparelho. Serve apenas para achar o endereço e calcular a distância.</li>
 <li><b>Nome de quem faz o Pix:</b> só quando o pagamento é por Pix, para encontrarmos o pagamento no extrato.</li>
 <li><b>Itens, observações e forma de pagamento:</b> para preparar e cobrar o pedido.</li>
+<li><b>Um código da sua conexão:</b> o endereço de internet (IP) do aparelho é transformado num código embaralhado, que não mostra o IP. Ele serve só para barrar quem manda muitos pedidos falsos seguidos e é apagado junto com o pedido.</li>
 </ul>
 <p>Usamos esses dados porque eles são necessários para cumprir o pedido que você fez (Lei Geral de Proteção de Dados, LGPD, art. 7º, inciso V). <b>Não pedimos</b> CPF, dados de cartão nem informações sensíveis, e <b>não usamos</b> seus dados para propaganda.</p>
 
