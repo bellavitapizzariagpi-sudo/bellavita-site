@@ -350,7 +350,7 @@ input.bad{border-color:var(--bad)!important;background:#3a1210!important;box-sha
 /* ================= CONFIGURAÇÃO ================= */
 // Banco de dados (Supabase). Vazio = modo de demonstração, só neste navegador.
 // Os mesmos valores vão no index.html (CONFIG.supabase) para o site gravar os pedidos.
-const SUPABASE = { url: "", chave: "" };   // só a chave PUBLICÁVEL (sb_publishable_... / anon). NUNCA a secret / service_role.
+const SUPABASE = { url: "", chave: "sb_publishable_n7DRaRt8N6NjCEqFGmZMmw_0z2S_ybG" };   // só a chave PUBLICÁVEL (sb_publishable_... / anon). NUNCA a secret / service_role.
 const chaveSegura = k => !/^sb_secret_/.test(k || "") && !(() => { try { return JSON.parse(atob(String(k).split(".")[1])).role === "service_role"; } catch(e) { return false; } })();
 if (SUPABASE.chave && !chaveSegura(SUPABASE.chave)) { alert("Chave secreta do Supabase colocada no painel. Ela foi ignorada: use a chave publicável."); SUPABASE.url = ""; SUPABASE.chave = ""; }
 const PIN_DEMO = "1234";   // senha do modo de demonstração (não é segura: é só para testar)
