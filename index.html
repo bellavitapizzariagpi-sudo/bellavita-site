@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Segurança: trava o que a página pode carregar e enviar (defesa extra contra scripts indevidos e vazamento de dados). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://bhhxonzuyijtkwedxyem.supabase.co https://viacep.com.br https://nominatim.openstreetmap.org https://router.project-osrm.org; form-action 'self'; base-uri 'self'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>/* anti-clickjacking: impede que o site seja aberto dentro de outro site (iframe) */if(self!==top){try{top.location=self.location}catch(e){document.documentElement.style.display="none"}}</script>
 <title>Bella Vita Pizzaria</title>
 <meta name="claude:search" content="Site de uma pizzaria com fundo de madeira escura, faixas vermelhas e fotos em parallax atrás da página inteira, onde a pizza vai sendo montada conforme a página rola. Tem cardápio de pizzas tradicionais e especiais e bebidas, e um carrinho em que o cliente monta pizzas inteiras ou meio a meio, tira ou adiciona ingredientes e envia o pedido pelo WhatsApp. Parecido com um site de delivery ou restaurante.">
 <link rel="stylesheet" href="fonts/fontes.css">

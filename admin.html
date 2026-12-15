@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Segurança: trava o que o painel pode carregar e enviar (defesa extra contra scripts indevidos e vazamento de dados). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://bhhxonzuyijtkwedxyem.supabase.co; form-action 'self'; base-uri 'self'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>/* anti-clickjacking: impede que o painel seja aberto dentro de outro site (iframe) */if(self!==top){try{top.location=self.location}catch(e){document.documentElement.style.display="none"}}</script>
 <meta name="robots" content="noindex,nofollow">
 <title>Painel · Bella Vita Pizzaria</title>
 <meta name="robots" content="noindex, nofollow">
