@@ -4,8 +4,8 @@ Site da Bella Vita Pizzaria (Gurupi, TO): cardápio, montador de pizza inteira o
 
 É um site estático (`index.html`), publicado pelo GitHub Pages: cada alteração na branch `main` vai para o ar em 1 a 2 minutos.
 
-- Site: https://gearbest181081-cmd.github.io/bella-vita-pizzaria/
-- Painel da equipe: https://gearbest181081-cmd.github.io/bella-vita-pizzaria/admin.html
+- Site: https://bellavitagurupi.com.br/
+- Painel da equipe: https://bellavitagurupi.com.br/admin.html
 
 Sem banco ligado, o painel roda em modo de demonstração (dados só no navegador). Para ligar o Supabase, veja `docs/SEGURANCA.md` e `docs/supabase.sql`.
 
