@@ -13,6 +13,13 @@ create table if not exists painel (chave text primary key, valor jsonb not null)
 alter table pedidos enable row level security;
 alter table painel enable row level security;
 
+-- Projetos novos do Supabase não liberam as tabelas sozinhos para a API (sem "auto-grant").
+-- Por isso as permissões vão escritas aqui. As regras (RLS) abaixo continuam decidindo o que cada um vê.
+grant usage on schema public to anon, authenticated;
+grant select, update on pedidos to authenticated;
+grant select, insert, update on painel to authenticated;
+grant select on painel to anon;
+
 -- o site (cliente, sem login) NÃO grava direto na tabela: só pela função criar_pedido (mais abaixo),
 -- que recalcula todos os preços no servidor. Assim ninguém consegue mandar pedido com preço alterado.
 -- a equipe (logada no painel) lê e atualiza pedidos, estoque e ajustes
