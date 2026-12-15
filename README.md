@@ -12,6 +12,14 @@ Sem banco ligado, o painel roda em modo de demonstração (dados só no navegado
 ## Como trocar os dados
 Tudo fica no objeto `CONFIG`, no começo do `<script>` do `index.html`: nome, WhatsApp, endereço, horário, sabores, preços, bordas, bebidas e faixas de frete.
 
+## Privacidade (LGPD)
+
+- A página "Privacidade e cookies" abre pelo rodapé, pelo checkout e pelo endereço `.../#privacidade`.
+- Os dados dela ficam em `CONFIG.privacidade` no `index.html`. **Falta preencher:** `razaoSocial`, `cnpj`, `contatoPrivacidade` (e-mail) e `prazoGuarda`. Vazios, o site usa o nome da pizzaria, esconde o CNPJ, usa o WhatsApp como contato e um prazo genérico.
+- O site não usa cookies nem rastreamento. Se um dia entrar Google Analytics, Pixel do Facebook ou anúncios, é obrigatório colocar antes um aviso de cookies com Aceitar e Recusar (guia da ANPD).
+- Os dados do cliente só ficam salvos no aparelho se ele marcar "Lembrar meus dados". O botão "Apagar meus dados deste aparelho" limpa tudo.
+- As fontes ficam em `fonts/` (sem Google Fonts), para não enviar o IP do cliente ao Google.
+
 ## Imagens
 - `img/fundo-*.jpg`: fotos do fundo em parallax (a pizza desmonta conforme a página rola).
 - `img/ing/<ingrediente>.png`: camadas de cada ingrediente para a miniatura do montador (ingrediente sem foto fica de fora da miniatura).
