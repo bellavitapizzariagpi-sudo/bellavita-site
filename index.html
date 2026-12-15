@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bella Vita Pizzaria</title>
 <meta name="claude:search" content="Site de uma pizzaria com fundo de madeira escura, faixas vermelhas e fotos em parallax atrás da página inteira, onde a pizza vai sendo montada conforme a página rola. Tem cardápio de pizzas tradicionais e especiais e bebidas, e um carrinho em que o cliente monta pizzas inteiras ou meio a meio, tira ou adiciona ingredientes e envia o pedido pelo WhatsApp. Parecido com um site de delivery ou restaurante.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Kaushan+Script&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fontes.css">
 <style>
 :root{color-scheme:dark;--bg:#1e110b;--ink:#fbf1e1;--soft:#d6bfa6;--red:#cf1f24;--deep:#8e1015;--cheese:#f6e3bf;--card:#2c1a11;--line:#4b2c1d;--panel:rgba(30,17,11,.9);--wa:#1f9d55;--shade:rgba(10,5,3,.72);--green:#2f7d3a;--brush:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 80' preserveAspectRatio='none'%3E%3Cpath fill='%23cf1f24' d='M6 18 Q40 6 120 10 L250 6 Q330 4 392 12 L384 28 398 40 388 56 396 70 Q300 78 200 72 L90 76 Q30 78 4 66 L14 50 2 36Z'/%3E%3Cpath fill='%23a3161b' opacity='.55' d='M20 60 Q120 54 240 62 T390 58 L392 68 Q260 76 120 72 T16 68Z'/%3E%3C/svg%3E")}
 *{box-sizing:border-box;min-width:0}
@@ -188,6 +187,24 @@ footer .logo{font:32px "Caveat Brush",cursive;color:var(--cheese)}
 .empty{text-align:center;color:var(--soft);padding:30px 0}
 .form{display:grid;gap:10px;margin-top:18px}
 .form label{display:grid;gap:4px;font-weight:600}
+.form label.lembrar{display:flex;align-items:flex-start;gap:10px;font-weight:500;cursor:pointer}
+.lembrar input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--red)}
+.privnote{font-size:14px;color:var(--soft);margin:4px 0 0;line-height:1.5}
+.privnote a,.legal a{color:var(--cheese)}
+.legal{flex-basis:100%;font-size:14px;line-height:1.6;display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between;align-items:center}
+.legal button{min-height:36px;padding:6px 14px;font-size:14px;font-weight:500;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+#pOv{padding:16px;justify-content:center;align-items:center}
+#pOv .sheet{max-width:720px;border-radius:20px;max-height:calc(100% - 0px)}
+#pBody{font-size:16px;line-height:1.65}
+#pBody h3{font:600 19px/1.3 Inter,system-ui,sans-serif;color:var(--cheese);margin:26px 0 8px}
+#pBody h3:first-of-type{margin-top:6px}
+#pBody p{margin:0 0 10px}
+#pBody ul{margin:0 0 10px;padding-left:20px}
+#pBody li{margin:0 0 6px}
+#pBody .resumo{background:#170c07;border:1px solid var(--line);border-left:4px solid var(--red);border-radius:12px;padding:14px 16px;margin:0 0 8px}
+#pBody .data{color:var(--soft);font-size:14px}
+#pBody a{color:var(--cheese)}
+@media(max-width:600px){#pOv{padding:0}#pOv .sheet{border-radius:0;height:100%}}
 .geo{display:grid;gap:10px}
 .row2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px}
 .row2 label{display:grid;gap:4px;font-weight:600}
@@ -258,7 +275,12 @@ footer .logo{font:32px "Caveat Brush",cursive;color:var(--cheese)}
 
 <footer class="band"><div class="wrap">
   <span class="logo" data-f="nome">Bella Vita Pizzaria</span>
-  <span>Pedidos pelo WhatsApp. Este site não guarda seus dados.</span>
+  <span>Pedidos pelo WhatsApp.</span>
+  <div class="legal">
+    <span id="empInfo"></span>
+    <span><a href="#privacidade" data-priv>Privacidade e cookies</a> · <button type="button" id="forget">Apagar meus dados deste aparelho</button></span>
+    <span id="forgetMsg" role="status" aria-live="polite" hidden style="flex-basis:100%;color:var(--cheese)"></span>
+  </div>
 </div></footer>
 
 <button class="fab wa" id="fab" type="button">Carrinho <span class="count" id="fabCount">0</span> <span id="fabTot"></span></button>
@@ -304,12 +326,20 @@ footer .logo{font:32px "Caveat Brush",cursive;color:var(--cheese)}
         </div>
         <label id="fTrocoL" hidden>Troco para quanto?<input id="fTroco" inputmode="decimal" placeholder="Ex.: 100"></label>
         <label>Observação do pedido<input id="fObs" placeholder="Ex.: interfone quebrado"></label>
+        <label class="lembrar"><input type="checkbox" id="fLembrar"><span>Lembrar meus dados neste aparelho para o próximo pedido<small style="display:block;font-weight:400;color:var(--soft)">Ficam só no seu celular ou computador. Você pode apagar quando quiser.</small></span></label>
+        <p class="privnote">Usamos seus dados só para preparar, cobrar e entregar este pedido. Não vendemos nem compartilhamos para propaganda. <a href="#privacidade" data-priv>Como cuidamos dos seus dados</a></p>
         <div class="sumrow"><span>Subtotal</span><span id="sSub"></span></div>
         <div class="sumrow" id="sTaxaRow"><span>Entrega</span><span id="sTaxa"></span></div>
       </div>
     </div>
   </div>
   <div class="foot"><span class="tot" id="cTot"></span><a class="btn wa" id="cSend" href="#" target="_blank" rel="noopener">Enviar pelo WhatsApp</a><p class="err" id="cErr" hidden style="flex-basis:100%"></p></div>
+</div></div>
+
+<div class="ov" id="pOv"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+  <header><h2 id="pTitle">Privacidade e cookies</h2><button type="button" data-close aria-label="Fechar">×</button></header>
+  <div class="body" id="pBody"></div>
+  <div class="foot"><button class="pill" type="button" id="forget2">Apagar meus dados deste aparelho</button><button class="red" type="button" data-close>Entendi</button></div>
 </div></div>
 
 <script>
@@ -325,6 +355,17 @@ const CONFIG = {
   // Celular como chave: "+55" + DDD + número (ex.: "+5563993036905"). CPF/CNPJ: só dígitos. Ou e-mail, ou chave aleatória.
   pix: { chave: "", tipoTexto: "", recebedor: "Bella Vita Pizzaria", cidade: "Gurupi" },
   endereco: "Avenida Goiás, 417 · Setor Aeroporto · Gurupi, TO · CEP 77440-770",
+  // PRIVACIDADE (LGPD): aparece no rodapé e na página "Privacidade e cookies".
+  // >>> FALTA PREENCHER: razaoSocial, cnpj, contatoPrivacidade e prazoGuarda. <<<
+  // Enquanto estiverem vazios, o site usa o nome da pizzaria, esconde o CNPJ, usa o WhatsApp como contato
+  // e escreve um prazo genérico. Preencha assim que tiver os dados.
+  privacidade: {
+    razaoSocial: "",          // ex.: "Fulano de Tal Pizzaria LTDA" (como está no cartão do CNPJ)
+    cnpj: "",                 // ex.: "12.345.678/0001-90"
+    contatoPrivacidade: "",   // e-mail para pedidos sobre dados, ex.: "contato@bellavita.com.br". Vazio = WhatsApp
+    prazoGuarda: "",          // ex.: "5 anos" (tempo que os pedidos ficam guardados no sistema)
+    atualizada: "15 de dezembro de 2026"   // troque a data sempre que mudar o texto
+  },
   instagram: "",                        // ex.: "@bellavita"; vazio = esconde a linha do Instagram
   entrega: "Entrega no bairro e retirada",
   // FRETE pela distância de carro (seguindo as ruas) até o cliente
@@ -641,8 +682,8 @@ $("fTel").addEventListener("input", () => {
   let d = telDigits(); if (d.length > 11 && d.startsWith("55")) d = d.slice(2); d = d.slice(0, 11);
   $("fTel").value = d.length > 6 ? `(${d.slice(0,2)}) ${d.slice(2, d.length-4)}-${d.slice(-4)}` : d.length > 2 ? `(${d.slice(0,2)}) ${d.slice(2)}` : d;
 });
-try { const c = JSON.parse(localStorage.getItem("pz-cliente-v1")) || {}; ["fNome","fTel","fEnd","fCep","fNum","fRua","fPixNome"].forEach(id => { if (c[id]) $(id).value = c[id]; }); if (c.cid) cid = c.cid; } catch(e) {}
-const saveCli = () => { try { localStorage.setItem("pz-cliente-v1", JSON.stringify({fNome:$("fNome").value, fTel:$("fTel").value, fEnd:$("fEnd").value, fCep:$("fCep").value, fNum:$("fNum").value, fRua:$("fRua").value, fPixNome:$("fPixNome").value, cid})); } catch(e) {} };
+try { const c = JSON.parse(localStorage.getItem("pz-cliente-v1")) || {}; $("fLembrar").checked = !!c.fNome || !!c.fTel; ["fNome","fTel","fEnd","fCep","fNum","fRua","fPixNome"].forEach(id => { if (c[id]) $(id).value = c[id]; }); if (c.cid) cid = c.cid; } catch(e) {}
+const saveCli = () => { if (!$("fLembrar").checked) { try { localStorage.removeItem("pz-cliente-v1"); } catch(e) {} return; } try { localStorage.setItem("pz-cliente-v1", JSON.stringify({fNome:$("fNome").value, fTel:$("fTel").value, fEnd:$("fEnd").value, fCep:$("fCep").value, fNum:$("fNum").value, fRua:$("fRua").value, fPixNome:$("fPixNome").value, cid})); } catch(e) {} };
 function showDone(on){
   $("cDone").hidden = !on; $("cList").hidden = on; $("cForm").hidden = on || !cart.length;
   $("cSend").hidden = on || !cart.length; $("cTot").hidden = on;
@@ -763,6 +804,95 @@ document.querySelectorAll(".ov").forEach(o => {
 });
 addEventListener("keydown", e => { if (e.key === "Escape") { const o = document.querySelector(".ov.open"); if (o) closeOv(o.id); } });
 $("navCart").addEventListener("click", () => openOv("cOv"));
+
+/* ---------- privacidade (LGPD) ---------- */
+{
+  const P = CONFIG.privacidade || {};
+  const quem = P.razaoSocial || CONFIG.nome;
+  const cnpj = P.cnpj ? ` · CNPJ ${P.cnpj}` : "";
+  const waLink = `<a href="https://wa.me/${esc(CONFIG.whatsapp)}" target="_blank" rel="noopener">WhatsApp ${esc(CONFIG.telefoneTexto)}</a>`;
+  const contato = P.contatoPrivacidade ? `<a href="mailto:${esc(P.contatoPrivacidade)}">${esc(P.contatoPrivacidade)}</a> ou pelo ${waLink}` : `pelo ${waLink}`;
+  const prazo = P.prazoGuarda ? `por ${esc(P.prazoGuarda)}` : "pelo tempo necessário para atender o pedido e cumprir as obrigações legais (por exemplo, as fiscais)";
+  $("empInfo").textContent = (P.razaoSocial && P.razaoSocial !== CONFIG.nome ? P.razaoSocial + " · " : "") + (P.cnpj ? "CNPJ " + P.cnpj + " · " : "") + CONFIG.endereco;
+  $("pBody").innerHTML = `
+<div class="resumo"><b>Resumo em poucas palavras:</b> este site <b>não usa cookies</b> e <b>não tem propaganda nem rastreamento</b>. Pedimos só os dados necessários para fazer e entregar o seu pedido, e você pode pedir para vê-los ou apagá-los quando quiser.</div>
+<p class="data">Última atualização: ${esc(P.atualizada || "")}</p>
+
+<h3>1. Quem cuida dos seus dados</h3>
+<p><b>${esc(quem)}</b>${esc(cnpj)}, ${esc(CONFIG.endereco)}.</p>
+<p>Para qualquer assunto sobre os seus dados, fale com a gente ${contato}.</p>
+
+<h3>2. Quais dados pedimos e para quê</h3>
+<ul>
+<li><b>Nome:</b> para saber de quem é o pedido.</li>
+<li><b>WhatsApp:</b> para confirmar o pedido e avisar quando ele sair.</li>
+<li><b>Endereço, CEP e ponto de referência:</b> para entregar e calcular a taxa de entrega. Se você escolher retirar no balcão, não pedimos endereço.</li>
+<li><b>Sua localização (GPS):</b> só se você tocar em "Usar minha localização atual" e permitir no aparelho. Serve apenas para achar o endereço e calcular a distância.</li>
+<li><b>Nome de quem faz o Pix:</b> só quando o pagamento é por Pix, para encontrarmos o pagamento no extrato.</li>
+<li><b>Itens, observações e forma de pagamento:</b> para preparar e cobrar o pedido.</li>
+</ul>
+<p>Usamos esses dados porque eles são necessários para cumprir o pedido que você fez (Lei Geral de Proteção de Dados, LGPD, art. 7º, inciso V). <b>Não pedimos</b> CPF, dados de cartão nem informações sensíveis, e <b>não usamos</b> seus dados para propaganda.</p>
+
+<h3>3. Cookies</h3>
+<p><b>Este site não usa cookies.</b> Também não usamos ferramentas de propaganda ou de medição de visitas (como Google Analytics ou Pixel do Facebook). Por isso não aparece aquele aviso de "aceitar cookies".</p>
+<p>Se um dia passarmos a usar algo assim, vamos pedir a sua autorização antes, com a opção de recusar, e atualizar esta página.</p>
+
+<h3>4. O que fica salvo no seu aparelho</h3>
+<p>Para o site funcionar, algumas informações ficam guardadas <b>só no seu celular ou computador</b> (no armazenamento do navegador). Elas não são enviadas para ninguém por causa disso:</p>
+<ul>
+<li><b>Carrinho:</b> as pizzas e bebidas que você escolheu, para não se perderem se a página fechar.</li>
+<li><b>Seus dados de entrega:</b> nome, WhatsApp, endereço e nome do Pix, <b>somente se você marcar</b> "Lembrar meus dados neste aparelho".</li>
+<li><b>Cópia do cardápio:</b> para o site abrir mais rápido.</li>
+</ul>
+<p>Para apagar tudo isso agora, toque em <b>"Apagar meus dados deste aparelho"</b>, aqui embaixo ou no rodapé do site. Você também pode limpar os dados do site nas configurações do seu navegador.</p>
+
+<h3>5. Com quem os dados são compartilhados</h3>
+<p>Nós <b>não vendemos nem alugamos</b> seus dados. Eles passam apenas pelos serviços necessários para o pedido acontecer:</p>
+<ul>
+<li><b>WhatsApp (Meta):</b> o pedido é enviado por uma mensagem que você mesmo manda pelo WhatsApp.</li>
+<li><b>Supabase:</b> o sistema onde a pizzaria recebe e organiza os pedidos. Os servidores podem ficar fora do Brasil.</li>
+<li><b>ViaCEP:</b> recebe só o CEP digitado, para preencher a rua e o bairro.</li>
+<li><b>OpenStreetMap (Nominatim) e OSRM:</b> recebem o endereço ou o ponto no mapa, para calcular a distância de carro até a pizzaria. São serviços de fora do Brasil.</li>
+</ul>
+<p>Como qualquer site, esses serviços também recebem o endereço de internet (IP) do seu aparelho quando são usados.</p>
+
+<h3>6. Por quanto tempo guardamos</h3>
+<p>Os pedidos ficam guardados no nosso sistema ${prazo}. Depois disso, são apagados.</p>
+
+<h3>7. Seus direitos</h3>
+<p>Você pode, a qualquer momento e sem custo:</p>
+<ul>
+<li>saber se temos dados seus e receber uma cópia;</li>
+<li>corrigir dados errados ou desatualizados;</li>
+<li>pedir que seus dados sejam apagados, quando não precisarmos mais deles por obrigação legal;</li>
+<li>saber com quem seus dados foram compartilhados.</li>
+</ul>
+<p>Para isso, fale com a gente ${contato}. Respondemos em até 15 dias. Se não ficar satisfeito, você também pode reclamar na <a href="https://www.gov.br/anpd" target="_blank" rel="noopener">Autoridade Nacional de Proteção de Dados (ANPD)</a>.</p>
+
+<h3>8. Segurança</h3>
+<p>O site usa conexão segura (o cadeado do navegador). Só a equipe da pizzaria, com login e senha, consegue ver os pedidos.</p>
+
+<h3>9. Mudanças nesta página</h3>
+<p>Se mudarmos a forma como cuidamos dos seus dados, esta página será atualizada e a data lá em cima vai mudar.</p>`;
+
+  const openPriv = e => { e?.preventDefault?.(); openOv("pOv"); $("pBody").scrollTop = 0; };
+  document.addEventListener("click", e => { if (e.target.closest("[data-priv]")) openPriv(e); });
+  if (location.hash === "#privacidade") openPriv();
+  addEventListener("hashchange", () => { if (location.hash === "#privacidade") openPriv(); });
+
+  const forget = btn => {
+    try { ["pz-cliente-v1","pz-cart-v1","pz-cardapio-cache"].forEach(k => localStorage.removeItem(k)); sessionStorage.removeItem("pz-rl"); } catch(e) {}
+    ["fNome","fTel","fEnd","fCep","fNum","fRua","fPixNome","fObs","fTroco"].forEach(id => { if ($(id)) $(id).value = ""; });
+    $("fLembrar").checked = false;
+    cart = []; renderCart();
+    const msg = "Pronto: seus dados e o carrinho foram apagados deste aparelho.";
+    $("forgetMsg").textContent = msg; $("forgetMsg").hidden = false;
+    btn.textContent = "Dados apagados ✓"; btn.disabled = true;
+    setTimeout(() => { btn.textContent = "Apagar meus dados deste aparelho"; btn.disabled = false; }, 4000);
+  };
+  $("forget").addEventListener("click", e => forget(e.currentTarget));
+  $("forget2").addEventListener("click", e => forget(e.currentTarget));
+}
 $("fab").addEventListener("click", () => openOv("cOv"));
 $("heroBuild").addEventListener("click", () => openBuilder({}));
 $("ctaBuild").addEventListener("click", () => openBuilder({tipo: CONFIG.sabores.find(s => catOf(s) === cat)?.tipo || "salgada"}));
